@@ -1,36 +1,62 @@
 import { ClipboardCheck, ScanLine } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
-import { DemoLabel, farmPath, PageHeading, RecordedAt } from '../components/ui'
-import { farms, screenings, verification } from '../demoData'
+import { DemoLabel, PageHeading } from '../components/ui'
+import {
+  demoIncidents, farms, getScreening, incidentPond, incidentResponse,
+  screeningDisclaimer, screeningIds, screenings,
+} from '../demoData'
+import { useIncidentRoute } from '../incidentState'
 
-export function HealthScreening({ reviewed }: { reviewed: boolean }) {
+export function HealthScreening() {
+  const { incident, path } = useIncidentRoute()
   const [params, setParams] = useSearchParams()
-  const requestedSample = params.get('sample')
-  const screening = screenings.find(({ id }) => id === requestedSample)
+  const sampleId = incident?.sampleId ?? screeningIds.find((id) => id === params.get('sample'))
+  const screening = sampleId && getScreening(sampleId)
+  const linkedIncident = incident ?? demoIncidents.find((candidate) => candidate.sampleId === sampleId)
+  const response = linkedIncident && incidentResponse(linkedIncident)
 
   return (
     <>
       <PageHeading title="AI-assisted health screening">
-        Choose a synthetic observation to view a preset AI screening result.
+        {incident
+          ? 'Review the preset visual result for this observation.'
+          : 'Choose a preset sample to explore the four visual classes and the two review paths.'}
       </PageHeading>
+
+      {incident && params.get('submitted') === '1' && (
+        <p className="notice" role="status">Demo report {incident.id} was saved in this tab.</p>
+      )}
+
       <div className="record-layout">
         <section className="surface record-panel" aria-labelledby="screening-examples">
-          <h2 id="screening-examples">Demonstration observations</h2>
-          <ul className="selection-list">
-            {screenings.map((sample) => (
-              <li key={sample.id}>
-                <button
-                  className="sample-button"
-                  type="button"
-                  aria-pressed={screening?.id === sample.id}
-                  onClick={() => setParams({ sample: sample.id })}
-                >
-                  <ScanLine size={20} aria-hidden="true" />
-                  <span><strong>{sample.name}</strong><span>{farms[sample.farmId].name} · {sample.id}</span></span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <h2 id="screening-examples">{incident ? 'Reported observation' : 'Demonstration observations'}</h2>
+          {incident ? (
+            <>
+              <p>{incident.description}</p>
+              <dl className="record-fields">
+                <div><dt>Farm and pond</dt><dd>{farms[incidentPond(incident).farmId].name} · {incidentPond(incident).name}</dd></div>
+                <div><dt>Selected scenario</dt><dd>{screenings[incident.sampleId].name}</dd></div>
+                <div><dt>Report image</dt><dd>{incident.photoName ? `Local selection: ${incident.photoName}` : 'Bundled synthetic illustration'}</dd></div>
+              </dl>
+              <Link to="/screening">Browse all screening examples</Link>
+            </>
+          ) : (
+            <ul className="selection-list">
+              {screeningIds.map((id) => (
+                <li key={id}>
+                  <button
+                    className="sample-button"
+                    type="button"
+                    aria-pressed={sampleId === id}
+                    onClick={() => setParams({ sample: id })}
+                  >
+                    <ScanLine size={20} aria-hidden="true" />
+                    <span><strong>{screenings[id].name}</strong><span>{id} · Preset sample</span></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="surface record-panel" aria-labelledby="screening-output">
@@ -39,63 +65,55 @@ export function HealthScreening({ reviewed }: { reviewed: boolean }) {
             <DemoLabel>Simulated AI output</DemoLabel>
           </div>
           <div aria-live="polite">
-            {screening ? (
+            {screening && (
               <div className="screening-result">
-                <h3>{screening.result}</h3>
-                <p>{screening.summary}</p>
-                <dl className="record-fields">
-                  <div><dt>Demo farm</dt><dd><Link to={farmPath('/passports', screening.farmId)}>{farms[screening.farmId].name}</Link></dd></div>
-                  <div><dt>Observation</dt><dd>{screening.observation}</dd></div>
-                  <div><dt>Recorded time</dt><dd><RecordedAt value={screening.recordedAt} /></dd></div>
-                </dl>
-                {screening.id === verification.screeningId && (
-                  <Link to="/verification" className="button button-primary">
-                    {reviewed ? 'View reviewed example' : 'Open expert review example'}
-                  </Link>
+                {'rejectionReason' in screening ? (
+                  <>
+                    <h3>Image cannot be assessed</h3>
+                    <p>{screening.rejectionReason}</p>
+                    <p className="notice notice-warning">Select a clearer image to continue the demonstration.</p>
+                    <p className="disclaimer">{screeningDisclaimer}</p>
+                    <Link className="button button-primary" to={path('/report', { reselect: 'image', sample: sampleId })}>
+                      Reselect image
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <div className="classification">
+                      <span>Simulated visual class</span>
+                      <h3>{screening.result}</h3>
+                    </div>
+                    <dl className="record-fields">
+                      <div><dt>Illustrative screening confidence</dt><dd>{screening.confidence}</dd></div>
+                      <div>
+                        <dt>Next decision</dt>
+                        <dd>{screening.referralReason ? 'Refer for expert review' : 'Continue to pond context'}</dd>
+                      </div>
+                    </dl>
+                    {screening.referralReason && <p className="notice notice-warning">{screening.referralReason}</p>}
+                    <p className="disclaimer">{screeningDisclaimer}</p>
+
+                    <div className="button-row">
+                      <Link className="button button-primary" to={linkedIncident
+                        ? path('/ponds', { incident: linkedIncident.id })
+                        : path('/report', { sample: sampleId })
+                      }>
+                        {linkedIncident ? 'Continue to pond context' : 'Use sample in a report'}
+                      </Link>
+                      {screening.referralReason && response && (
+                        <Link className="button button-secondary" to={path('/verification', { incident: response.incident.id, case: response.reviewId })}>
+                          <ClipboardCheck size={16} aria-hidden="true" /> Open expert review case
+                        </Link>
+                      )}
+                    </div>
+                  </>
                 )}
               </div>
-            ) : (
-              <p className="empty-state">Select a demonstration observation to view its preset result.</p>
             )}
+            {!screening && <p className="empty-state">Select a demonstration observation to view its preset result.</p>}
           </div>
         </section>
       </div>
-    </>
-  )
-}
-
-export function ExpertVerification({ reviewed, onReview }: { reviewed: boolean; onReview: () => void }) {
-  const screening = screenings.find(({ id }) => id === verification.screeningId)
-
-  return (
-    <>
-      <PageHeading title="Expert verification">
-        Inspect the demonstration review linked to a simulated screening observation.
-      </PageHeading>
-      <section className="surface record-panel review-panel" aria-labelledby="review-heading">
-        <div className="record-list-heading">
-          <div className="record-title">
-            <span className="metric-icon purple"><ClipboardCheck size={22} aria-hidden="true" /></span>
-            <h2 id="review-heading">Demonstration review {verification.id}</h2>
-          </div>
-          <DemoLabel>Simulated expert review</DemoLabel>
-        </div>
-        {screening && (
-          <dl className="record-fields">
-            <div><dt>Demo farm</dt><dd><Link to={farmPath('/passports', screening.farmId)}>{farms[screening.farmId].name}</Link></dd></div>
-            <div><dt>Screening record</dt><dd><Link to={`/screening?sample=${screening.id}`}>{screening.id} · {screening.name}</Link></dd></div>
-            <div><dt>Observation</dt><dd>{screening.observation}</dd></div>
-            <div><dt>Review status</dt><dd><span role="status">{reviewed ? 'Reviewed in this demo' : 'Pending demo review'}</span></dd></div>
-          </dl>
-        )}
-        <div className="button-row">
-          <button className="button button-primary" type="button" disabled={reviewed} onClick={onReview}>
-            {reviewed ? 'Demo review complete' : 'Mark reviewed in demo'}
-          </button>
-          {reviewed && <Link to="/" className="button button-secondary">View updated graph summary</Link>}
-        </div>
-        <p className="secondary-note">Review status resets when you reload the prototype.</p>
-      </section>
     </>
   )
 }

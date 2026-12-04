@@ -1,50 +1,74 @@
-import { Droplets, Network } from 'lucide-react'
+import { Bell } from 'lucide-react'
 import { Link } from 'react-router'
-import { DemoLabel, farmPath, PageHeading, RecordedAt } from '../components/ui'
-import { alerts, farms, readings, relationships } from '../demoData'
+import { EvidenceRecord } from '../components/EvidenceRecord'
+import { DemoLabel, PageHeading, RecordedAt } from '../components/ui'
+import {
+  assessRelationship, evidenceRecords, farms, incidentPond, incidentResponse,
+  priorityDisclaimer, relationshipDirection, relationshipTypes, reviewStatusLabels,
+} from '../demoData'
+import { useIncidentRoute, useIncidents } from '../incidentState'
 
 export function MonitoringAlerts() {
+  const { incident, age, path } = useIncidentRoute()
+  const { incidents, decisionFor } = useIncidents()
+  const candidates = incident ? [incident] : incidents
+  const alerts = candidates.flatMap((candidate) => {
+    const response = incidentResponse(candidate)
+    return response ? [response] : []
+  })
+
   return (
     <>
       <PageHeading title="Monitoring alerts">
-        Inspect the synthetic records behind each demonstration alert.
+        Review the targeted follow-up suggested by each demonstration incident.
       </PageHeading>
 
-      <div className="alert-list">
-        {alerts.map((alert) => {
-          const relationship = alert.kind === 'relationship'
-            ? relationships.find(({ id }) => id === alert.evidence)
-            : undefined
-          const reading = alert.kind === 'pond'
-            ? readings.find(({ farmId, recordedAt }) => farmId === alert.farmId && recordedAt === alert.evidence)
-            : undefined
-          const evidencePath = relationship
-            ? `${farmPath('/', alert.farmId)}&type=${relationship.type}`
-            : farmPath('/ponds', alert.farmId)
-          const Icon = relationship ? Network : Droplets
+      {alerts.length ? (
+        <div className="alert-list">
+          {alerts.map(({ incident: source, relationship, targetFarmId, alertId, reviewId }) => {
+            const assessment = assessRelationship(source, relationship, age)
+            const decision = decisionFor(reviewId)
 
-          return (
-            <article className="surface record-panel alert-panel" key={alert.id}>
-              <div className="record-list-heading">
-                <div className="record-title">
-                  <span className="metric-icon amber"><Icon size={21} aria-hidden="true" /></span>
-                  <h2>{alert.title}</h2>
+            return (
+              <article className="surface record-panel alert-panel" key={alertId} aria-labelledby={`heading-${alertId}`}>
+                <div className="record-list-heading">
+                  <div className="record-title">
+                    <span className="metric-icon amber"><Bell size={21} aria-hidden="true" /></span>
+                    <h2 id={`heading-${alertId}`}>{farms[targetFarmId].name} follow-up</h2>
+                  </div>
+                  <DemoLabel>Demonstration alert</DemoLabel>
                 </div>
-                <DemoLabel>Demonstration alert</DemoLabel>
-              </div>
-              <p>{alert.summary}</p>
-              <dl className="record-fields">
-                <div><dt>Demo farm</dt><dd><Link to={farmPath('/passports', alert.farmId)}>{farms[alert.farmId].name}</Link></dd></div>
-                <div><dt>Supporting evidence</dt><dd>{relationship ? `${relationship.id} · ${relationship.evidence}` : <>{reading?.dissolvedOxygen.toFixed(1)} mg/L · <RecordedAt value={alert.evidence} /></>}</dd></div>
-                <div><dt>Alert record</dt><dd>{alert.id} · <RecordedAt value={alert.recordedAt} /></dd></div>
-              </dl>
-              <Link className="button button-secondary" to={evidencePath}>
-                {relationship ? 'Inspect relationship evidence' : 'Compare pond readings'}
-              </Link>
-            </article>
-          )
-        })}
-      </div>
+                <dl className="record-fields">
+                  <div><dt>Alert and assessment time</dt><dd>{alertId} · <RecordedAt value={assessment.assessmentAt} /></dd></div>
+                  <div><dt>Source incident</dt><dd><Link to={path('/screening', { incident: source.id })}>{source.id} · {farms[incidentPond(source).farmId].name}</Link></dd></div>
+                  <div><dt>Reason for review</dt><dd>{assessment.priority} · {assessment.relevance}. {evidenceRecords[relationship.evidenceId].description}</dd></div>
+                  <div><dt>Supporting relationship</dt><dd>{relationship.id} · {relationshipTypes[relationship.type].label} · {relationshipDirection(relationship)}</dd></div>
+                  <div><dt>Evidence record</dt><dd><EvidenceRecord id={relationship.evidenceId} /></dd></div>
+                  <div><dt>Suggested monitoring action</dt><dd>{assessment.action}</dd></div>
+                  <div><dt>Follow-up status</dt><dd><span className={`status-pill ${decision.status}`}>{reviewStatusLabels[decision.status]}</span></dd></div>
+                </dl>
+                <p className="disclaimer">{priorityDisclaimer}</p>
+                <div className="button-row">
+                  <Link className="button button-secondary" to={path('/', {
+                    incident: source.id, farm: targetFarmId, type: relationship.type, edge: relationship.id,
+                  })}>
+                    Open relationship {relationship.id}
+                  </Link>
+                  <Link className="button button-primary" to={path('/verification', { incident: source.id, case: reviewId })}>
+                    Open expert review
+                  </Link>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="surface record-panel">
+          <h2>No targeted alert for this incident</h2>
+          <p>Submit an observation with an accepted demonstration screening scenario to explore targeted review.</p>
+          <Link className="button button-secondary image-reset" to={path('/report')}>Return to report</Link>
+        </div>
+      )}
     </>
   )
 }
