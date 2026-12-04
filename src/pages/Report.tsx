@@ -166,7 +166,7 @@ export function Report() {
             </figure>
             {imageError && <p className="form-error" role="alert">{imageError}</p>}
             {(localImage || imageError) && <button className="button button-secondary" type="button" onClick={useBundledImage}>Use sample image</button>}
-            <p className="photo-note" id="image-help"><ShieldCheck size={16} aria-hidden="true" /> Photos stay on this device.</p>
+            <p className="photo-note" id="image-help"><ShieldCheck size={16} aria-hidden="true" /> Photos are for local preview only. The demo report saves just the filename.</p>
           </section>
         </div>
 

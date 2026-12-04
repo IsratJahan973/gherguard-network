@@ -27,7 +27,7 @@ export function HealthScreening() {
         <p className="notice" role="status">Report {incident.id} saved in this tab.</p>
       )}
 
-      <div className={incident ? 'screening-workspace scoped' : 'screening-workspace'}>
+      <div className={!incident && screening ? 'screening-workspace' : 'screening-workspace single-column'}>
         {!incident && (
           <section className="surface record-panel" aria-labelledby="screening-examples">
             <h2 id="screening-examples">Sample scenarios</h2>
