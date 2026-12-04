@@ -4,15 +4,15 @@ GherGuard Network is Team UnderLine’s Aethermind 2026 Round 1 frontend prototy
 
 **Team UnderLine** · Israt Jahan, Hafsa Rezwona, Lamisa Anjum
 
-Farmers record pond observations and operational activities in different places. When a health concern appears, connected farms need a way to see why a documented link deserves follow-up. GherGuard’s Waterway-Aware Exposure Graph (WAEG) brings together waterway, post-larvae batch, equipment, and operational records. Each suggested review shows the incident, age of the relationship, evidence, direction, illustrative confidence and weight, and recorded biosecurity barrier.
+Farmers record pond observations and operational activities in different places. When a health concern appears, connected farms need a way to see why a documented link deserves follow-up. GherGuard’s Waterway-Aware Exposure Graph (WAEG) brings together waterway, post-larvae batch, equipment, and operational records. Select a farm in the diagram or list, then expand its evidence to see the recorded direction, evidence strength, dates, and biosecurity barriers.
 
 ## Explore the Round 1 workflow
 
-1. **Report.** Open the graph home page and choose **Start demo report**. Select a synthetic farm and pond, set the observation time in Dhaka time, and choose a screening scenario. You can preview a local image or use the bundled synthetic illustration.
+1. **Report.** Open Farm Network and choose **Report observation**. Select a demo farm and pond, set the observation time in Dhaka time, and add a description. Preview a local photo or use the bundled sample. Open **Demo settings** to choose a screening scenario.
 2. **Screen.** Explore the four preset visual classes: Healthy, Black Gill, WSSV, and BG+WSSV. The image-quality rejection and low-confidence referral scenarios show separate paths. The selected scenario supplies the output.
 3. **Context.** Inspect synthetic temperature, salinity, and dissolved oxygen readings, the readings behind the illustrative pond rule, and related biosecurity records.
 4. **Connect.** Open the source incident’s exposure graph. Compare **Recent relationship** and **Older relationship** for the same evidence. Open a farm passport to see the shared evidence record.
-5. **Respond.** Open the targeted monitoring alert and its expert verification case. Record a simulated review or request follow-up. The review status also appears on the alert.
+5. **Respond.** Open an alert’s evidence or its case in the expert review queue. Record a simulated review or request follow-up. The review status also appears on the alert.
 
 The sample incident can also be opened directly at `/?incident=INC-01`. Existing graph, passport, pond, screening, alert, and verification routes support direct navigation.
 
@@ -44,7 +44,7 @@ npm run preview
 | CSS, SVG, and browser APIs | Responsive styling, schematic graph, local image preview, and session state |
 | Node.js test runner | Fixture and workflow-data checks |
 
-**AI development tools.** OpenAI Codex assisted with frontend development, proposal alignment, and verification.
+**AI development tools.** OpenAI Codex assisted with frontend development, proposal alignment, and verification. OpenAI image generation created the illustrative pilot landscape on Farm Network.
 
 **Runtime APIs.** The Round 1 prototype uses no external runtime API integration or backend service. The browser loads bundled assets and runs the demonstration locally.
 

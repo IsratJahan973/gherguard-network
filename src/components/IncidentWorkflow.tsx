@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router'
 import { farms, getScreening, incidentPond } from '../demoData'
 import { useIncidentRoute } from '../incidentState'
-import { DemoLabel, RecordedAt } from './ui'
+import { RecordedAt } from './ui'
 
 const stages = [
   { name: 'Report', to: '/report', paths: ['/report'] },
@@ -31,13 +31,10 @@ export function IncidentWorkflow() {
     <section className="incident-header" aria-label="Current demonstration incident">
       <div className="incident-heading">
         <div>
-          <div className="incident-title">
-            <strong>Incident {incident.id}</strong>
-            <DemoLabel>Synthetic incident</DemoLabel>
-          </div>
+          <strong>Incident {incident.id}</strong>
           <p>{farms[pond.farmId].name} · {pond.name} · <RecordedAt value={incident.observedAt} /></p>
         </div>
-        <Link to="/" className="incident-overview">Graph overview</Link>
+        <Link to="/" className="incident-overview">All farms</Link>
       </div>
       <nav className="incident-steps" aria-label="Incident workflow">
         <ol>
