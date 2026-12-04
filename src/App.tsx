@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, ClipboardCheck, Droplets, FileBadge, FlaskConical, Menu, Network, ScanLine, X } from 'lucide-react'
+import { Bell, ClipboardCheck, Droplets, FileBadge, FilePlus2, FlaskConical, Menu, Network, ScanLine, X } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import { PageHeading } from './components/ui'
 import { ExposureGraph } from './pages/ExposureGraph'
 import { FarmPassports } from './pages/FarmPassports'
 import { PondMonitoring } from './pages/PondMonitoring'
-import { HealthScreening, ExpertVerification } from './pages/Screening'
+import { HealthScreening } from './pages/Screening'
+import { ExpertVerification } from './pages/ExpertVerification'
+import { Report } from './pages/Report'
+import { IncidentWorkflow } from './components/IncidentWorkflow'
+import { IncidentProvider, useIncidentRoute } from './incidentState'
 import { MonitoringAlerts } from './pages/MonitoringAlerts'
 
 const navigation = [
   { to: '/', label: 'Exposure graph', icon: Network },
+  { to: '/report', label: 'Report observation', icon: FilePlus2 },
   { to: '/passports', label: 'Farm passports', icon: FileBadge },
   { to: '/ponds', label: 'Pond monitoring', icon: Droplets },
   { to: '/screening', label: 'Health screening', icon: ScanLine },
@@ -17,8 +22,8 @@ const navigation = [
   { to: '/verification', label: 'Expert verification', icon: ClipboardCheck },
 ]
 
-export function App() {
-  const [reviewed, setReviewed] = useState(false)
+function AppShell() {
+  const { incident, path } = useIncidentRoute()
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
   const previousPath = useRef(pathname)
@@ -40,7 +45,7 @@ export function App() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="sidebar">
         <div className="sidebar-heading">
-          <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
+          <Link to={path('/')} className="brand" onClick={() => setMenuOpen(false)}>
             <img src="/mark.svg" alt="" width="42" height="42" />
             <span>GherGuard <span className="brand-secondary">Network</span></span>
           </Link>
@@ -58,7 +63,7 @@ export function App() {
 
         <nav className={menuOpen ? 'primary-nav is-open' : 'primary-nav'} id="main-navigation" aria-label="Main navigation">
           {navigation.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end onClick={() => setMenuOpen(false)}>
+            <NavLink key={to} to={path(to)} end onClick={() => setMenuOpen(false)}>
               <Icon size={19} aria-hidden="true" />
               {label}
             </NavLink>
@@ -81,13 +86,15 @@ export function App() {
         </div>
 
         <main className="main-content" id="main-content" tabIndex={-1} ref={main}>
+          <IncidentWorkflow />
           <Routes>
-            <Route path="/" element={<ExposureGraph reviewed={reviewed} />} />
+            <Route path="/" element={<ExposureGraph />} />
+            <Route path="/report" element={<Report key={incident?.id ?? 'new'} />} />
             <Route path="/passports" element={<FarmPassports />} />
             <Route path="/ponds" element={<PondMonitoring />} />
-            <Route path="/screening" element={<HealthScreening reviewed={reviewed} />} />
+            <Route path="/screening" element={<HealthScreening />} />
             <Route path="/alerts" element={<MonitoringAlerts />} />
-            <Route path="/verification" element={<ExpertVerification reviewed={reviewed} onReview={() => setReviewed(true)} />} />
+            <Route path="/verification" element={<ExpertVerification />} />
             <Route path="*" element={
               <>
                 <PageHeading title="Page not found">Use the navigation to return to the demonstration.</PageHeading>
@@ -99,4 +106,8 @@ export function App() {
       </div>
     </div>
   )
+}
+
+export function App() {
+  return <IncidentProvider><AppShell /></IncidentProvider>
 }

@@ -1,42 +1,60 @@
 # GherGuard Network
 
-GherGuard Network is an Aethermind 2026 Round 1 prototype for shrimp aquaculture biosecurity in Bangladesh. The Waterway-Aware Exposure Graph (WAEG) shows how synthetic farms are connected through documented waterways, post-larvae batches, shared equipment, and operational records. Select a farm or filter the graph to see the records behind its links.
+GherGuard Network is Team UnderLine’s Aethermind 2026 Round 1 frontend prototype for Bagda shrimp aquaculture in Bangladesh. The pilot proposal focuses on Khulna, Bagerhat, and Satkhira.
 
 **Team UnderLine** · Israt Jahan, Hafsa Rezwona, Lamisa Anjum
 
-## Run locally
+Farmers record pond observations and operational activities in different places. When a health concern appears, connected farms need a way to see why a documented link deserves follow-up. GherGuard’s Waterway-Aware Exposure Graph (WAEG) brings together waterway, post-larvae batch, equipment, and operational records. Each suggested review shows the incident, age of the relationship, evidence, direction, illustrative confidence and weight, and recorded biosecurity barrier.
 
-Use Node.js 24 and npm. The lockfile pins the dependency versions used for the build.
+## Explore the Round 1 workflow
+
+1. **Report.** Open the graph home page and choose **Start demo report**. Select a synthetic farm and pond, set the observation time in Dhaka time, and choose a screening scenario. You can preview a local image or use the bundled synthetic illustration.
+2. **Screen.** Explore the four preset visual classes: Healthy, Black Gill, WSSV, and BG+WSSV. The image-quality rejection and low-confidence referral scenarios show separate paths. The selected scenario supplies the output.
+3. **Context.** Inspect synthetic temperature, salinity, and dissolved oxygen readings, the readings behind the illustrative pond rule, and related biosecurity records.
+4. **Connect.** Open the source incident’s exposure graph. Compare **Recent relationship** and **Older relationship** for the same evidence. Open a farm passport to see the shared evidence record.
+5. **Respond.** Open the targeted monitoring alert and its expert verification case. Record a simulated review or request follow-up. The review status also appears on the alert.
+
+The sample incident can also be opened directly at `/?incident=INC-01`. Existing graph, passport, pond, screening, alert, and verification routes support direct navigation.
+
+## Run and verify locally
+
+Use Node.js 24 and npm. The lockfile pins the build dependencies.
 
 ```sh
 npm ci
 npm run dev
+npm test
+npm run typecheck
+npm run build
+npm run preview
 ```
 
-Use `npm run build` to type-check and produce the static site in `dist/`. Use `npm run preview` to serve that production build locally.
+`npm test` checks fixture references, the classification and referral paths, recorded direction, recent and older relevance, and pond reading cutoffs. `npm run build` type-checks and produces the static site in `dist/`. `npm run preview` serves the production build locally.
 
-## Round 1 demonstration
+## Frontend stack and disclosures
 
-- **Exposure graph** shows the relationship type, related farm, source record, and recorded time for each visible link.
-- **Farm biosecurity passports** use the same farm and relationship records as the graph.
-- **Pond monitoring** shows each farm’s synthetic water readings and history.
-- **Health screening** displays preset simulated AI outputs for two sample observations.
-- **Monitoring alerts** link to the synthetic relationship or pond reading behind each alert.
-- **Expert verification** lets a visitor mark a sample review as reviewed. The demonstration status is held in memory and resets on reload.
+| Tool or library | Role |
+| --- | --- |
+| React and React DOM | UI and rendering |
+| TypeScript | Typed component and fixture contracts |
+| Vite and the Vite React plugin | Local development and static production build |
+| React Router | Client-side navigation and incident links |
+| Lucide React | Interface icons |
+| Fontsource Variable Manrope | Locally bundled typeface |
+| CSS, SVG, and browser APIs | Responsive styling, schematic graph, local image preview, and session state |
+| Node.js test runner | Fixture and workflow-data checks |
 
-The graph is a schematic of fictional records. Farm data, readings, screening outputs, reviews, and alerts are synthetic. The graph links represent documented relationships in the demonstration dataset. Timestamps are shown in Bangladesh time.
+**AI development tools.** OpenAI Codex assisted with frontend development, proposal alignment, and verification.
 
-The approved pitch deck is needed to validate detailed workflows and terminology. This implementation uses the product capabilities in the initial brief.
+**Runtime APIs.** The Round 1 prototype uses no external runtime API integration or backend service. The browser loads bundled assets and runs the demonstration locally.
 
-## Frontend architecture
+**Synthetic data.** All farms, pond observations, sample images, screening outputs, confidence values, relationships, alerts, and expert decisions are demonstration records. The specimen image is an illustration. A visitor’s selected image stays local to the browser and the preset scenario supplies the result. Simulated visual screening requires separate laboratory testing for diagnosis. Demo report text, image file names, and review decisions are retained in the browser tab’s session when available. Image contents stay in the local preview and are discarded when it is closed. Shareable sample links use bundled incidents. Visitor-created reports require the originating tab session.
 
-React and TypeScript use Vite for a static build, React Router for browser navigation and shareable farm and sample selections, and CSS for the responsive layout. The graph renders its links with SVG and uses native buttons for farm selection. The prototype keeps all shared demonstration records in `src/demoData.ts` and uses the same identifiers across views.
-
-A hosted map would imply geographic precision beyond the supplied records. The schematic uses local assets and shows the documented connections. Simulated review status records the visitor’s action during the session.
+**Graph relevance.** The two presets move the assessment clock seven illustrative days apart. The UI computes elapsed display time from record timestamps. Relationship weights, confidence, and priority are explicit fixtures. Review priority guides follow-up. It does not indicate confirmed infection or infection probability. The farm diagram uses schematic positions.
 
 ## Cloudflare Pages
 
-Connect Cloudflare Pages to the [GitHub repository](https://github.com/IsratJahan973/gherguard-network) and choose the desired production branch. For the public Round 1 site, use these build settings.
+Connect Cloudflare Pages to the [GitHub repository](https://github.com/IsratJahan973/gherguard-network) and select `main` for production when the change is approved.
 
 | Setting | Value |
 | --- | --- |
@@ -45,8 +63,8 @@ Connect Cloudflare Pages to the [GitHub repository](https://github.com/IsratJaha
 | Build output directory | `dist` |
 | Node.js version | `24` via `.node-version` |
 
-Cloudflare Pages serves the application’s client routes through its default SPA fallback. Confirm that direct links such as `/passports?farm=north-gate` load after deployment. The frontend runs without application environment variables.
+Cloudflare Pages can serve the application’s client routes through its default single-page application fallback. On the eventual deployment, verify that direct links such as `/screening?incident=INC-01` load and reload.
 
 ## Future phase
 
-Render is the planned backend host after the official final-round development window opens. Backend technology, persistence, and API contracts will be selected during that phase. Round 1 remains a standalone static prototype under the restrictions through December 11, 2026 at 12:00 PM Bangladesh time.
+Render is the planned backend host after the official final-round development window opens. Backend technology, persistence, and API contracts will be selected during that phase.

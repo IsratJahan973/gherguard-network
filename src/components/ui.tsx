@@ -22,10 +22,10 @@ export function DemoLabel({ children = 'Synthetic records' }: { children?: React
   )
 }
 
-export function useFarmQuery() {
+export function useFarmQuery(fallback: FarmId = defaultFarmId) {
   const [params, setParams] = useSearchParams()
   const requestedFarm = params.get('farm')
-  const farmId = farmIds.find((candidate) => candidate === requestedFarm) ?? defaultFarmId
+  const farmId = farmIds.find((candidate) => candidate === requestedFarm) ?? fallback
 
   function selectFarm(nextFarm: FarmId) {
     const next = new URLSearchParams(params)
@@ -34,10 +34,6 @@ export function useFarmQuery() {
   }
 
   return { farmId, selectFarm }
-}
-
-export function farmPath(path: string, farmId: FarmId) {
-  return `${path}?farm=${farmId}`
 }
 
 export function FarmPicker({
