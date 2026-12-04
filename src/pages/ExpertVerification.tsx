@@ -2,10 +2,8 @@ import { useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { EvidenceRecord } from '../components/EvidenceRecord'
-import { DemoLabel, PageHeading } from '../components/ui'
-import {
-  farms, getScreening, incidentPond, incidentResponse, reviewStatusLabels, screeningDisclaimer,
-} from '../demoData'
+import { Disclosure, EmptyState, PageHeading, StatusPill } from '../components/ui'
+import { farms, getScreening, incidentPond, incidentResponse, reviewStatusLabels, screeningDisclaimer } from '../demoData'
 import type { ReviewStatus } from '../demoData'
 import { useIncidentRoute, useIncidents } from '../incidentState'
 
@@ -13,86 +11,130 @@ type Review = NonNullable<ReturnType<typeof incidentResponse>>
 
 const outcomes = {
   pending: 'Awaiting a simulated expert review.',
-  reviewed: 'Simulated review complete. Continue scheduled monitoring.',
-  'follow-up': 'Simulated review requests a fresh observation and a check of the supporting records.',
+  reviewed: 'Continue scheduled monitoring.',
+  'follow-up': 'Request a fresh observation and check the supporting records.',
 } as const satisfies Record<ReviewStatus, string>
 
-function ReviewCard({ response }: { response: Review }) {
+function ReviewDetail({ response }: { response: Review }) {
   const { path } = useIncidentRoute()
   const { decisionFor, saveDecision } = useIncidents()
   const { incident, reviewId, relationship, targetFarmId } = response
   const decision = decisionFor(reviewId)
   const [note, setNote] = useState(decision.note)
+  const [saved, setSaved] = useState(false)
   const screening = getScreening(incident.sampleId)
   if ('rejectionReason' in screening) return null
   const farmId = incidentPond(incident).farmId
 
   function recordDecision(status: ReviewStatus) {
     saveDecision(reviewId, { status, note: note.trim() })
+    setSaved(true)
   }
 
   return (
-    <article className="surface record-panel review-panel" id={reviewId} aria-labelledby={`heading-${reviewId}`}>
-      <div className="record-list-heading">
-        <div className="record-title">
-          <span className="metric-icon purple"><ClipboardCheck size={22} aria-hidden="true" /></span>
-          <h2 id={`heading-${reviewId}`}>Expert review {reviewId}</h2>
+    <article className="surface record-panel review-detail" id={reviewId} aria-labelledby="review-case-heading">
+      <div className="panel-heading">
+        <div className="identity">
+          <span className="icon-tile"><ClipboardCheck size={23} aria-hidden="true" /></span>
+          <div><h2 id="review-case-heading">{farms[targetFarmId].name}</h2><p className="muted small">{reviewId} · Demo review</p></div>
         </div>
-        <DemoLabel>Simulated expert review</DemoLabel>
+        <Link className="text-link" to={path('/alerts', { incident: incident.id })}>View related alert</Link>
       </div>
 
-      <dl className="record-fields">
+      <dl className="review-facts">
         <div><dt>Source incident</dt><dd><Link to={path('/screening', { incident: incident.id })}>{incident.id} · {farms[farmId].name}</Link></dd></div>
-        <div><dt>Target farm</dt><dd>{farms[targetFarmId].name} · Synthetic farm</dd></div>
-        <div><dt>Simulated screening class</dt><dd>{screening.result} · {screening.confidence} illustrative confidence</dd></div>
-        <div><dt>Referral reason</dt><dd>{screening.referralReason ?? 'Targeted monitoring review based on the documented relationship.'}</dd></div>
-        <div>
-          <dt>Supporting evidence</dt>
-          <dd><EvidenceRecord id={relationship.evidenceId} /></dd>
-        </div>
-        <div>
-          <dt>Review status and simulated outcome</dt>
-          <dd><span role="status"><strong className={`status-pill ${decision.status}`}>{reviewStatusLabels[decision.status]}</strong> {outcomes[decision.status]}</span></dd>
-        </div>
-        {decision.note && <div><dt>Recorded simulated note</dt><dd>{decision.note}</dd></div>}
+        <div><dt>Simulated screening</dt><dd>{screening.result} · {screening.confidence} confidence</dd></div>
       </dl>
-      <p className="disclaimer">{screeningDisclaimer}</p>
+      <p className="next-step"><strong>Reason for review</strong> {screening.referralReason ?? 'Follow up on the documented connection between the farms.'}</p>
+      <p className="fine-print">{screeningDisclaimer}</p>
 
-      <label className="field review-note">
-        <span>Simulated reviewer note</span>
-        <textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
-      </label>
-      <div className="button-row">
-        <button className="button button-primary" type="button" onClick={() => recordDecision('reviewed')}>Mark reviewed in demo</button>
-        <button className="button button-secondary" type="button" onClick={() => recordDecision('follow-up')}>Record follow-up required</button>
-        <Link className="button button-secondary" to={path('/alerts', { incident: incident.id })}>View related alert</Link>
+      <Disclosure label="Supporting evidence">
+        <EvidenceRecord id={relationship.evidenceId} />
+        <Link className="text-link" to={path('/', {
+          incident: incident.id, farm: targetFarmId, type: relationship.type, edge: relationship.id,
+        })}>Open relationship {relationship.id}</Link>
+      </Disclosure>
+
+      <div className="review-action">
+        <div className="review-status" role="status">
+          <StatusPill tone={decision.status}>{reviewStatusLabels[decision.status]}</StatusPill>
+          <p>{outcomes[decision.status]}{saved && ' Decision saved in this tab.'}</p>
+        </div>
+        <label className="field">
+          <span>Reviewer note</span>
+          <textarea rows={3} value={note} onChange={(event) => {
+            setSaved(false)
+            setNote(event.target.value)
+          }} />
+        </label>
+        <div className="button-row">
+          <button className="button button-primary" type="button" onClick={() => recordDecision('reviewed')}>Mark reviewed</button>
+          <button className="button button-secondary" type="button" onClick={() => recordDecision('follow-up')}>Request follow-up</button>
+        </div>
       </div>
     </article>
   )
 }
 
 export function ExpertVerification() {
-  const { incident } = useIncidentRoute()
-  const { incidents } = useIncidents()
+  const { incident, path } = useIncidentRoute()
+  const { incidents, decisionFor } = useIncidents()
   const [params] = useSearchParams()
   const caseId = params.get('case')
   const candidates = incident ? [incident] : incidents
-  const reviews = candidates.map(incidentResponse).filter((item) => item && (!caseId || item.reviewId === caseId))
+  const reviews = candidates.flatMap((item) => {
+    const response = incidentResponse(item)
+    return response ? [response] : []
+  })
+  const selected = caseId ? reviews.find(({ reviewId }) => reviewId === caseId) : reviews[0]
+  const pending = reviews.filter(({ reviewId }) => decisionFor(reviewId).status === 'pending').length
 
   return (
     <>
-      <PageHeading title="Expert verification">
-        Inspect the screening observation, supporting evidence, and local review decision.
+      <PageHeading title="Expert verification" actions={incident && (
+        <Link className="button button-secondary" to="/verification">View all cases</Link>
+      )}>
+        Review the incident and record a follow-up decision.
       </PageHeading>
+
       {reviews.length ? (
-        <div className="review-list">
-          {reviews.map((response) => response && <ReviewCard key={response.reviewId} response={response} />)}
+        <div className="review-workspace">
+          <nav className="surface review-queue" aria-label="Review queue">
+            <div className="panel-heading">
+              <h2>Review queue</h2>
+              <span className="muted small">{pending} pending</span>
+            </div>
+            <ul>
+              {reviews.map((item) => {
+                const status = decisionFor(item.reviewId).status
+
+                return (
+                  <li key={item.reviewId}>
+                    <Link
+                      className="select-row"
+                      to={path('/verification', { case: item.reviewId })}
+                      aria-current={selected?.reviewId === item.reviewId ? 'true' : undefined}
+                    >
+                      <span>
+                        <strong>{farms[item.targetFarmId].name}</strong>
+                        <span>{item.reviewId} · {item.incident.id}</span>
+                      </span>
+                      <StatusPill tone={status}>{reviewStatusLabels[status]}</StatusPill>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+          {selected
+            ? <ReviewDetail response={selected} key={selected.reviewId} />
+            : <EmptyState title="Review case unavailable"><p>Choose one of the cases in the queue.</p></EmptyState>}
         </div>
       ) : (
-        <div className="surface record-panel">
-          <h2>No review case for this selection</h2>
-          <p>Choose an accepted demonstration observation to open an expert review case.</p>
-        </div>
+        <EmptyState title="No review case for this selection">
+          <p>Choose an accepted demo observation to open a review case.</p>
+          <Link className="button button-secondary" to={path('/screening')}>Open health screening</Link>
+        </EmptyState>
       )}
     </>
   )

@@ -1,7 +1,7 @@
 import { Bell } from 'lucide-react'
 import { Link } from 'react-router'
 import { EvidenceRecord } from '../components/EvidenceRecord'
-import { DemoLabel, PageHeading, RecordedAt } from '../components/ui'
+import { Disclosure, EmptyState, PageHeading, RecordedAt, RelationshipMark, StatusPill } from '../components/ui'
 import {
   assessRelationship, evidenceRecords, farms, incidentPond, incidentResponse,
   priorityDisclaimer, relationshipDirection, relationshipTypes, reviewStatusLabels,
@@ -19,56 +19,70 @@ export function MonitoringAlerts() {
 
   return (
     <>
-      <PageHeading title="Monitoring alerts">
-        Review the targeted follow-up suggested by each demonstration incident.
+      <PageHeading title="Alerts">
+        See which demo farms need follow-up and the connection behind each alert.
       </PageHeading>
 
       {alerts.length ? (
-        <div className="alert-list">
+        <section className="surface alert-workspace" aria-labelledby="alerts-heading">
+          <div className="panel-heading">
+            <h2 id="alerts-heading">Monitoring alerts</h2>
+            <span className="muted small">{alerts.length} {alerts.length === 1 ? 'alert' : 'alerts'}</span>
+          </div>
           {alerts.map(({ incident: source, relationship, targetFarmId, alertId, reviewId }) => {
             const assessment = assessRelationship(source, relationship, age)
             const decision = decisionFor(reviewId)
+            const evidence = evidenceRecords[relationship.evidenceId]
 
             return (
-              <article className="surface record-panel alert-panel" key={alertId} aria-labelledby={`heading-${alertId}`}>
-                <div className="record-list-heading">
-                  <div className="record-title">
-                    <span className="metric-icon amber"><Bell size={21} aria-hidden="true" /></span>
-                    <h2 id={`heading-${alertId}`}>{farms[targetFarmId].name} follow-up</h2>
+              <article className="alert-row" key={alertId} aria-labelledby={`heading-${alertId}`}>
+                <div className="alert-row-summary">
+                  <div className="identity">
+                    <span className="icon-tile"><Bell size={20} aria-hidden="true" /></span>
+                    <div>
+                      <h3 id={`heading-${alertId}`}>{farms[targetFarmId].name} follow-up</h3>
+                      <p className="muted small">{source.id} · {evidence.title}</p>
+                    </div>
                   </div>
-                  <DemoLabel>Demonstration alert</DemoLabel>
-                </div>
-                <dl className="record-fields">
-                  <div><dt>Alert and assessment time</dt><dd>{alertId} · <RecordedAt value={assessment.assessmentAt} /></dd></div>
-                  <div><dt>Source incident</dt><dd><Link to={path('/screening', { incident: source.id })}>{source.id} · {farms[incidentPond(source).farmId].name}</Link></dd></div>
-                  <div><dt>Reason for review</dt><dd>{assessment.priority} · {assessment.relevance}. {evidenceRecords[relationship.evidenceId].description}</dd></div>
-                  <div><dt>Supporting relationship</dt><dd>{relationship.id} · {relationshipTypes[relationship.type].label} · {relationshipDirection(relationship)}</dd></div>
-                  <div><dt>Evidence record</dt><dd><EvidenceRecord id={relationship.evidenceId} /></dd></div>
-                  <div><dt>Suggested monitoring action</dt><dd>{assessment.action}</dd></div>
-                  <div><dt>Follow-up status</dt><dd><span className={`status-pill ${decision.status}`}>{reviewStatusLabels[decision.status]}</span></dd></div>
-                </dl>
-                <p className="disclaimer">{priorityDisclaimer}</p>
-                <div className="button-row">
-                  <Link className="button button-secondary" to={path('/', {
-                    incident: source.id, farm: targetFarmId, type: relationship.type, edge: relationship.id,
-                  })}>
-                    Open relationship {relationship.id}
-                  </Link>
-                  <Link className="button button-primary" to={path('/verification', { incident: source.id, case: reviewId })}>
+                  <div className="alert-connection">
+                    <RelationshipMark type={relationship.type} />
+                    <span>{relationshipTypes[relationship.type].label}<small>{relationship.id}</small></span>
+                  </div>
+                  <div className="alert-statuses">
+                    <StatusPill tone={assessment.priority === 'High review' ? 'urgent' : 'neutral'}>{assessment.priority}</StatusPill>
+                    <StatusPill tone={decision.status}>{reviewStatusLabels[decision.status]}</StatusPill>
+                  </div>
+                  <Link className="button button-secondary" to={path('/verification', { incident: source.id, case: reviewId })}>
                     Open expert review
                   </Link>
                 </div>
+                <Disclosure label="Alert evidence" className="alert-evidence">
+                  <EvidenceRecord id={relationship.evidenceId} />
+                  <dl className="facts">
+                    <div><dt>Suggested action</dt><dd>{assessment.action}</dd></div>
+                    <div><dt>Direction</dt><dd>{relationshipDirection(relationship)}</dd></div>
+                    <div><dt>Assessment</dt><dd>{alertId} · <RecordedAt value={assessment.assessmentAt} /></dd></div>
+                  </dl>
+                  <div className="button-row">
+                    <Link className="text-link" to={path('/', {
+                      incident: source.id, farm: targetFarmId, type: relationship.type, edge: relationship.id,
+                    })}>Open relationship {relationship.id}</Link>
+                    <Link className="text-link" to={path('/screening', { incident: source.id })}>
+                      View {source.id} · {farms[incidentPond(source).farmId].name}
+                    </Link>
+                  </div>
+                </Disclosure>
               </article>
             )
           })}
-        </div>
+        </section>
       ) : (
-        <div className="surface record-panel">
-          <h2>No targeted alert for this incident</h2>
-          <p>Submit an observation with an accepted demonstration screening scenario to explore targeted review.</p>
-          <Link className="button button-secondary image-reset" to={path('/report')}>Return to report</Link>
-        </div>
+        <EmptyState title="No alert for this incident">
+          <p>Choose an accepted demo screening scenario to explore follow-up.</p>
+          <Link className="button button-secondary" to={path('/report')}>Return to report</Link>
+        </EmptyState>
       )}
+      {alerts.length > 0 && <p className="fine-print page-note">{priorityDisclaimer}</p>}
     </>
   )
 }

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
-import { ImagePlus } from 'lucide-react'
+import type { ChangeEvent, DragEvent, FormEvent } from 'react'
+import { ImagePlus, ShieldCheck } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { DemoLabel, FarmPicker, PageHeading } from '../components/ui'
+import { Disclosure, FarmPicker, PageHeading } from '../components/ui'
 import {
   defaultIncident, dhakaInputValue, getScreening, incidentPond, parseDhakaInput,
   ponds, screeningIds, screenings,
@@ -48,21 +48,27 @@ export function Report() {
     setPondId(pond.id)
   }
 
-  function selectFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
+  function previewFile(file?: File) {
     setImageError('')
-    if (!file) {
-      setLocalImage(undefined)
-      return
-    }
+    if (!file) return
 
     if (!file.type.startsWith('image/')) {
-      event.target.value = ''
+      if (fileInput.current) fileInput.current.value = ''
       setLocalImage(undefined)
-      setImageError('Choose a browser-readable image file.')
+      setImageError('Choose an image your browser can open.')
       return
     }
     setLocalImage({ name: file.name, url: URL.createObjectURL(file) })
+  }
+
+  function selectFile(event: ChangeEvent<HTMLInputElement>) {
+    previewFile(event.target.files?.[0])
+  }
+
+  function dropFile(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault()
+    if (fileInput.current) fileInput.current.value = ''
+    previewFile(event.dataTransfer.files[0])
   }
 
   function useBundledImage() {
@@ -75,11 +81,11 @@ export function Report() {
     event.preventDefault()
     setFormError('')
     if (!description.trim()) {
-      setFormError('Enter a brief incident description.')
+      setFormError('Describe briefly what you observed.')
       return
     }
     if (imageError) {
-      setFormError('Reselect the local image or use the bundled illustration.')
+      setFormError('Choose another image or use the sample image.')
       fileInput.current?.focus()
       return
     }
@@ -99,41 +105,75 @@ export function Report() {
 
   return (
     <>
-      <PageHeading title="Report a shrimp health observation">
-        Select a synthetic pond and screening scenario to start the Round 1 workflow.
+      <PageHeading title="Report an observation">
+        Record what you noticed in one of the demo ponds.
       </PageHeading>
 
-      {reselecting && <p className="notice" role="status">Choose a replacement image or use the bundled illustration. Select an accepted scenario to demonstrate reassessment.</p>}
+      {reselecting && (
+        <p className="notice" role="status">
+          Choose a replacement image and select a different scenario in Demo settings to retry screening.
+        </p>
+      )}
 
-      <form className="report-layout" onSubmit={submit}>
-        <section className="surface record-panel" aria-labelledby="report-details">
-          <div className="record-list-heading">
-            <h2 id="report-details">Observation details</h2>
-            <DemoLabel>Demo report</DemoLabel>
-          </div>
-          <div className="report-fields">
-            <FarmPicker farmId={farmId} onChange={selectFarm} />
-            <label className="field">
-              <span>Pond</span>
-              <select value={pondId} onChange={(event) => {
-                const pond = ponds.find(({ id }) => id === event.target.value)
-                if (pond) setPondId(pond.id)
-              }}>
-                {ponds.filter((pond) => pond.farmId === farmId).map((pond) => (
-                  <option key={pond.id} value={pond.id}>{pond.name} · {pond.id}</option>
-                ))}
-              </select>
-            </label>
+      <form className="surface report-form" onSubmit={submit}>
+        <div className="report-layout">
+          <section className="report-fields" aria-labelledby="report-details">
+            <h2 id="report-details">Pond and observation</h2>
+            <div className="form-row">
+              <FarmPicker farmId={farmId} onChange={selectFarm} />
+              <label className="field">
+                <span>Pond</span>
+                <select value={pondId} onChange={(event) => {
+                  const pond = ponds.find(({ id }) => id === event.target.value)
+                  if (pond) setPondId(pond.id)
+                }}>
+                  {ponds.filter((pond) => pond.farmId === farmId).map((pond) => (
+                    <option key={pond.id} value={pond.id}>{pond.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <label className="field">
               <span>Observation date and time (Dhaka)</span>
               <input type="datetime-local" required value={observedAt} onChange={(event) => setObservedAt(event.target.value)} />
             </label>
             <label className="field">
-              <span>Incident description</span>
-              <textarea required rows={4} value={description} onChange={(event) => setDescription(event.target.value)} />
+              <span>What did you notice?</span>
+              <textarea required rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
             </label>
+          </section>
+
+          <section className="report-photo" aria-labelledby="report-image">
+            <h2 id="report-image">Observation photo</h2>
+            <label className="upload-control" onDragOver={(event) => event.preventDefault()} onDrop={dropFile}>
+              <span className="icon-tile"><ImagePlus size={22} aria-hidden="true" /></span>
+              <span>
+                <strong id="upload-label">{localImage ? 'Choose a different image' : 'Choose a local image'}</strong>
+                <span>Or drop an image here</span>
+              </span>
+              <input className="sr-only" type="file" accept="image/*" ref={fileInput} onChange={selectFile} aria-labelledby="upload-label" aria-describedby="image-help" />
+            </label>
+            <figure className={localImage ? 'sample-image local-image' : 'sample-image'}>
+              <img
+                className={!localImage && rejection ? 'sample-blur' : undefined}
+                src={localImage?.url ?? '/demo-shrimp.svg'}
+                alt={localImage ? 'Locally selected observation preview' : 'Synthetic shrimp sample illustration'}
+                onError={() => {
+                  if (localImage) setImageError('This image could not be previewed.')
+                }}
+              />
+              <figcaption>{localImage ? localImage.name : 'Sample image included'}</figcaption>
+            </figure>
+            {imageError && <p className="form-error" role="alert">{imageError}</p>}
+            {(localImage || imageError) && <button className="button button-secondary" type="button" onClick={useBundledImage}>Use sample image</button>}
+            <p className="photo-note" id="image-help"><ShieldCheck size={16} aria-hidden="true" /> Photos stay on this device.</p>
+          </section>
+        </div>
+
+        <div className="report-settings">
+          <Disclosure label="Demo settings" initiallyOpen={reselecting || params.has('sample')}>
             <label className="field">
-              <span>Demonstration scenario</span>
+              <span>Screening scenario</span>
               <select value={sampleId} onChange={(event) => {
                 const sample = screeningIds.find((id) => id === event.target.value)
                 if (sample) setSampleId(sample)
@@ -141,33 +181,10 @@ export function Report() {
                 {screeningIds.map((id) => <option key={id} value={id}>{screenings[id].name}</option>)}
               </select>
             </label>
-          </div>
-        </section>
+            <p className="muted small">This preset determines the simulated result.</p>
+          </Disclosure>
+        </div>
 
-        <section className="surface record-panel" aria-labelledby="report-image">
-          <div className="record-title">
-            <span className="metric-icon teal"><ImagePlus aria-hidden="true" size={22} /></span>
-            <h2 id="report-image">Observation image</h2>
-          </div>
-          <figure className="sample-image">
-            <img
-              className={!localImage && rejection ? 'sample-blur' : undefined}
-              src={localImage?.url ?? '/demo-shrimp.svg'}
-              alt={localImage ? 'Locally selected observation preview' : 'Synthetic shrimp sample illustration'}
-              onError={() => {
-                if (localImage) setImageError('This image could not be previewed.')
-              }}
-            />
-            <figcaption>{localImage ? localImage.name : 'Bundled synthetic illustration'}</figcaption>
-          </figure>
-          <label className="field">
-            <span>Choose a local image</span>
-            <input type="file" accept="image/*" ref={fileInput} onChange={selectFile} aria-describedby="image-help" />
-          </label>
-          {imageError && <p className="form-error" role="alert">{imageError}</p>}
-          <p className="secondary-note" id="image-help">The photo stays in this browser. The selected demo scenario supplies the preset screening result.</p>
-          {localImage && <button className="button button-secondary image-reset" type="button" onClick={useBundledImage}>Use bundled illustration</button>}
-        </section>
         <div className="report-actions">
           {formError && <p className="form-error" role="alert">{formError}</p>}
           <div className="button-row">

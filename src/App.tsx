@@ -1,33 +1,53 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, ClipboardCheck, Droplets, FileBadge, FilePlus2, FlaskConical, Menu, Network, ScanLine, X } from 'lucide-react'
+import {
+  Bell, ClipboardCheck, Droplets, FileBadge, FilePlus2, Menu, Network, ScanLine, X,
+} from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
-import { PageHeading } from './components/ui'
+import { DemoLabel, PageHeading } from './components/ui'
+import { IncidentWorkflow } from './components/IncidentWorkflow'
+import { incidentResponse } from './demoData'
+import { IncidentProvider, useIncidentRoute, useIncidents } from './incidentState'
 import { ExposureGraph } from './pages/ExposureGraph'
 import { FarmPassports } from './pages/FarmPassports'
 import { PondMonitoring } from './pages/PondMonitoring'
 import { HealthScreening } from './pages/Screening'
 import { ExpertVerification } from './pages/ExpertVerification'
 import { Report } from './pages/Report'
-import { IncidentWorkflow } from './components/IncidentWorkflow'
-import { IncidentProvider, useIncidentRoute } from './incidentState'
 import { MonitoringAlerts } from './pages/MonitoringAlerts'
 
 const navigation = [
-  { to: '/', label: 'Exposure graph', icon: Network },
-  { to: '/report', label: 'Report observation', icon: FilePlus2 },
-  { to: '/passports', label: 'Farm passports', icon: FileBadge },
-  { to: '/ponds', label: 'Pond monitoring', icon: Droplets },
-  { to: '/screening', label: 'Health screening', icon: ScanLine },
-  { to: '/alerts', label: 'Monitoring alerts', icon: Bell },
-  { to: '/verification', label: 'Expert verification', icon: ClipboardCheck },
+  {
+    name: 'Farm workspace',
+    links: [
+      { to: '/', label: 'Farm network', icon: Network },
+      { to: '/report', label: 'Report observation', icon: FilePlus2 },
+      { to: '/ponds', label: 'Pond health', icon: Droplets },
+      { to: '/passports', label: 'Farm records', icon: FileBadge },
+      { to: '/alerts', label: 'Alerts', icon: Bell },
+    ],
+  },
+  {
+    name: 'Expert workspace',
+    links: [
+      { to: '/screening', label: 'Health screening', icon: ScanLine },
+      { to: '/verification', label: 'Expert verification', icon: ClipboardCheck },
+    ],
+  },
 ]
 
 function AppShell() {
   const { incident, path } = useIncidentRoute()
+  const { incidents, decisionFor } = useIncidents()
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
   const previousPath = useRef(pathname)
   const main = useRef<HTMLElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const activeLink = navigation.flatMap(({ links }) => links).find(({ to }) => to === pathname)
+  const pending = incidents.filter((item) => {
+    const response = incidentResponse(item)
+    return response && decisionFor(response.reviewId).status === 'pending'
+  }).length
 
   useEffect(() => {
     if (previousPath.current !== pathname) {
@@ -35,23 +55,30 @@ function AppShell() {
       window.scrollTo({ top: 0 })
       main.current?.focus({ preventScroll: true })
     }
+    document.title = activeLink ? `${activeLink.label} · GherGuard Network` : 'GherGuard Network'
+  }, [activeLink, pathname])
 
-    const page = navigation.find((item) => item.to === pathname)
-    document.title = page ? `${page.label} · GherGuard Network` : 'GherGuard Network'
-  }, [pathname])
+  function closeMenu() {
+    if (!menuOpen) return
+    setMenuOpen(false)
+    menuButton.current?.focus()
+  }
 
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <aside className="sidebar">
+      <aside className="sidebar" onKeyDown={(event) => {
+        if (event.key === 'Escape') closeMenu()
+      }}>
         <div className="sidebar-heading">
-          <Link to={path('/')} className="brand" onClick={() => setMenuOpen(false)}>
-            <img src="/mark.svg" alt="" width="42" height="42" />
+          <Link to={path('/')} className="brand" onClick={closeMenu}>
+            <img src="/mark.svg" alt="" width="43" height="43" />
             <span>GherGuard <span className="brand-secondary">Network</span></span>
           </Link>
           <button
             className="menu-toggle"
             type="button"
+            ref={menuButton}
             aria-expanded={menuOpen}
             aria-controls="main-navigation"
             aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
@@ -62,28 +89,43 @@ function AppShell() {
         </div>
 
         <nav className={menuOpen ? 'primary-nav is-open' : 'primary-nav'} id="main-navigation" aria-label="Main navigation">
-          {navigation.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={path(to)} end onClick={() => setMenuOpen(false)}>
-              <Icon size={19} aria-hidden="true" />
-              {label}
-            </NavLink>
+          {navigation.map(({ name, links }) => (
+            <div className="nav-group" key={name}>
+              <p>{name}</p>
+              <ul>
+                {links.map(({ to, label, icon: Icon }) => (
+                  <li key={to}>
+                    <NavLink to={path(to)} end onClick={closeMenu}>
+                      <Icon size={19} aria-hidden="true" />
+                      <span>{label}</span>
+                      {to === '/verification' && pending > 0 && (
+                        <>
+                          <span className="nav-count" aria-hidden="true">{pending}</span>
+                          <span className="sr-only">{pending} pending</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </nav>
 
         <div className="sidebar-footer">
-          <p>UnderLine</p>
+          <strong>Team UnderLine</strong>
           <span>Aethermind 2026 · Round 1</span>
         </div>
       </aside>
 
       <div className="workspace">
-        <div className="topbar">
-          <span className="topbar-context">
-            <span className="topbar-topic">Shrimp biosecurity <span className="topbar-divider" aria-hidden="true">/</span> </span>
-            Bangladesh
-          </span>
-          <span className="demo-indicator"><FlaskConical size={16} aria-hidden="true" /> Round 1 demo</span>
-        </div>
+        <header className="topbar">
+          <div className="topbar-context">
+            <span>Bangladesh pilot</span>
+            {activeLink && <><span aria-hidden="true">/</span><strong>{activeLink.label}</strong></>}
+          </div>
+          <DemoLabel />
+        </header>
 
         <main className="main-content" id="main-content" tabIndex={-1} ref={main}>
           <IncidentWorkflow />
@@ -97,8 +139,8 @@ function AppShell() {
             <Route path="/verification" element={<ExpertVerification />} />
             <Route path="*" element={
               <>
-                <PageHeading title="Page not found">Use the navigation to return to the demonstration.</PageHeading>
-                <Link className="button button-primary" to="/">Open exposure graph</Link>
+                <PageHeading title="Page not found" />
+                <Link className="button button-primary" to="/">Open Farm Network</Link>
               </>
             } />
           </Routes>

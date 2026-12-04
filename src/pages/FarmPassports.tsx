@@ -1,8 +1,8 @@
-import { FileBadge } from 'lucide-react'
+import { FileBadge, MapPin } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { EvidenceRecord } from '../components/EvidenceRecord'
-import { DemoLabel, FarmPicker, PageHeading, RelationshipMark, useFarmQuery } from '../components/ui'
-import { farms, incidentPond, otherFarm, relationshipDirection, relationshipsFor, relationshipTypes } from '../demoData'
+import { Disclosure, FarmPicker, PageHeading, RecordedAt, RelationshipMark, useFarmQuery } from '../components/ui'
+import { evidenceRecords, farms, incidentPond, otherFarm, relationshipDirection, relationshipsFor, relationshipTypes } from '../demoData'
 import { useIncidentRoute } from '../incidentState'
 
 export function FarmPassports() {
@@ -12,59 +12,86 @@ export function FarmPassports() {
   const highlightedEvidence = params.get('evidence')
   const farm = farms[farmId]
   const records = relationshipsFor(farmId)
+  const waterway = records.find((record) => record.type === 'waterway')
 
   return (
     <>
-      <PageHeading title="Farm biosecurity passports">
-        Review a demonstration farm’s identity and the records that connect it to other farms.
+      <PageHeading
+        title="Farm records"
+        actions={<FarmPicker farmId={farmId} onChange={selectFarm} />}
+      >
+        Check a farm’s biosecurity passport and the records behind its connections.
       </PageHeading>
 
-      <div className="page-toolbar">
-        <FarmPicker farmId={farmId} onChange={selectFarm} />
-        <DemoLabel>Synthetic farm passport</DemoLabel>
-      </div>
-
-      <div className="record-layout">
-        <section className="surface record-panel" aria-labelledby="passport-farm">
-          <div className="record-title">
-            <span className="metric-icon teal"><FileBadge size={22} aria-hidden="true" /></span>
-            <h2 id="passport-farm">{farm.name}</h2>
+      <section className="surface farm-profile" aria-labelledby="passport-farm">
+        <div className="panel-heading">
+          <div className="identity">
+            <span className="icon-tile"><FileBadge size={23} aria-hidden="true" /></span>
+            <div>
+              <h2 id="passport-farm">{farm.name}</h2>
+              <p className="muted small">{farm.code} · Demo farm</p>
+            </div>
           </div>
-          <dl className="record-fields">
-            <div><dt>Demo farm ID</dt><dd>{farm.code}</dd></div>
-            <div><dt>Production</dt><dd>Bagda shrimp aquaculture</dd></div>
-            <div><dt>Pilot focus</dt><dd>Khulna, Bagerhat, and Satkhira, Bangladesh</dd></div>
-            <div><dt>Documented relationships</dt><dd>{records.length}</dd></div>
-          </dl>
           <div className="button-row">
-            <Link className="button button-primary" to={path('/', { farm: farmId })}>View in exposure graph</Link>
+            <Link className="button button-secondary" to={path('/', { farm: farmId })}>View in network</Link>
             <Link className="button button-secondary" to={path('/ponds', {
               farm: farmId,
               incident: incident && incidentPond(incident).farmId === farmId ? incident.id : undefined,
             })}>View pond readings</Link>
           </div>
-        </section>
+        </div>
 
-        <section className="surface record-panel" aria-labelledby="passport-links">
-          <h2 id="passport-links">Documented operational records</h2>
-          <ul className="record-list">
-            {records.map((record) => {
-              const relatedFarmId = otherFarm(record, farmId)
-              return (
-                <li key={record.id} className={record.evidenceId === highlightedEvidence ? 'highlighted-record' : undefined}>
-                  <div className="record-list-heading">
-                    <Link to={path('/passports', { farm: relatedFarmId, evidence: record.evidenceId })}>{farms[relatedFarmId].name}</Link>
-                    <span className="evidence-type"><RelationshipMark type={record.type} />{relationshipTypes[record.type].label}</span>
-                  </div>
-                  <EvidenceRecord id={record.evidenceId} />
-                  <p>{relationshipDirection(record)} · {record.barrier}</p>
-                  <Link to={path('/', { farm: farmId, edge: record.id, type: record.type })}>Inspect {record.id} in the graph</Link>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      </div>
+        <dl className="profile-facts">
+          <div><dt>Production</dt><dd>Bagda shrimp aquaculture</dd></div>
+          <div>
+            <dt>Pilot area</dt>
+            <dd><MapPin size={15} aria-hidden="true" />Khulna, Bagerhat, and Satkhira</dd>
+          </div>
+          <div><dt>Documented connections</dt><dd>{records.length}</dd></div>
+        </dl>
+        {waterway && (
+          <p className="profile-barrier"><strong>Waterway barrier record</strong> {waterway.barrier}</p>
+        )}
+      </section>
+
+      <section className="surface record-panel" aria-labelledby="passport-links">
+        <div className="panel-heading">
+          <h2 id="passport-links">Operational records</h2>
+          <span className="muted small">{records.length} documented {records.length === 1 ? 'record' : 'records'}</span>
+        </div>
+        <div className="disclosure-list">
+          {records.map((record) => {
+            const evidence = evidenceRecords[record.evidenceId]
+            const relatedFarmId = otherFarm(record, farmId)
+            const highlighted = record.evidenceId === highlightedEvidence
+
+            return (
+              <Disclosure
+                key={`${record.id}-${highlighted}`}
+                initiallyOpen={highlighted}
+                className={highlighted ? 'highlighted-record' : undefined}
+                label={
+                  <span className="record-summary">
+                    <RelationshipMark type={record.type} />
+                    <span><strong>{evidence.title}</strong><span>{farms[relatedFarmId].name} · {relationshipTypes[record.type].label}</span></span>
+                    <span className="record-date"><RecordedAt value={evidence.recordedAt} dateOnly /></span>
+                  </span>
+                }
+              >
+                <EvidenceRecord id={record.evidenceId} />
+                <dl className="facts">
+                  <div><dt>Direction</dt><dd>{relationshipDirection(record)}</dd></div>
+                  <div><dt>Biosecurity barrier</dt><dd>{record.barrier}</dd></div>
+                </dl>
+                <div className="button-row">
+                  <Link className="text-link" to={path('/', { farm: farmId, edge: record.id, type: record.type })}>Inspect {record.id} in the network</Link>
+                  <Link className="text-link" to={path('/passports', { farm: relatedFarmId, evidence: record.evidenceId })}>Open {farms[relatedFarmId].name} records</Link>
+                </div>
+              </Disclosure>
+            )
+          })}
+        </div>
+      </section>
     </>
   )
 }

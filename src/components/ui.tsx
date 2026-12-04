@@ -2,23 +2,62 @@ import type { ReactNode } from 'react'
 import { ChevronDown, FlaskConical } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { defaultFarmId, farmIds, farms, formatRecordedAt, relationshipTypes } from '../demoData'
-import type { FarmId, RelationshipType } from '../demoData'
+import type { FarmId, RelationshipType, ReviewStatus } from '../demoData'
 
-export function PageHeading({ title, children }: { title: string; children: ReactNode }) {
+export function PageHeading({ title, eyebrow, children, actions }: {
+  title: string
+  eyebrow?: string
+  children?: ReactNode
+  actions?: ReactNode
+}) {
   return (
     <header className="page-heading">
-      <h1>{title}</h1>
-      <p>{children}</p>
+      <div className="page-heading-copy">
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+        <h1>{title}</h1>
+        {children && <p>{children}</p>}
+      </div>
+      {actions && <div className="page-heading-actions">{actions}</div>}
     </header>
   )
 }
 
-export function DemoLabel({ children = 'Synthetic records' }: { children?: ReactNode }) {
+export function DemoLabel({ children = 'Demo data' }: { children?: ReactNode }) {
   return (
     <span className="demo-label">
-      <FlaskConical aria-hidden="true" size={14} />
+      <FlaskConical aria-hidden="true" size={15} />
       {children}
     </span>
+  )
+}
+
+export function StatusPill({ tone = 'neutral', children }: {
+  tone?: ReviewStatus | 'urgent' | 'neutral'
+  children: ReactNode
+}) {
+  return <span className={`status-pill ${tone}`}>{children}</span>
+}
+
+export function Disclosure({ label, children, initiallyOpen, className = '' }: {
+  label: ReactNode
+  children: ReactNode
+  initiallyOpen?: boolean
+  className?: string
+}) {
+  return (
+    <details className={`disclosure ${className}`} open={initiallyOpen || undefined}>
+      <summary><span>{label}</span><ChevronDown size={17} aria-hidden="true" /></summary>
+      <div className="disclosure-content">{children}</div>
+    </details>
+  )
+}
+
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="empty-state">
+      <h2>{title}</h2>
+      {children}
+    </div>
   )
 }
 
@@ -36,30 +75,22 @@ export function useFarmQuery(fallback: FarmId = defaultFarmId) {
   return { farmId, selectFarm }
 }
 
-export function FarmPicker({
-  farmId,
-  onChange,
-}: {
+export function FarmPicker({ farmId, onChange }: {
   farmId: FarmId
   onChange: (farmId: FarmId) => void
 }) {
   return (
-    <label className="farm-picker">
-      <span>Demo farm</span>
-      <span className="select-wrap">
-        <select
-          value={farmId}
-          onChange={(event) => {
-            const nextFarm = farmIds.find((id) => id === event.target.value)
-            if (nextFarm) onChange(nextFarm)
-          }}
-        >
-          {farmIds.map((id) => (
-            <option key={id} value={id}>{farms[id].name} · {farms[id].code}</option>
-          ))}
-        </select>
-        <ChevronDown size={16} aria-hidden="true" />
-      </span>
+    <label className="field farm-picker">
+      <span>Farm</span>
+      <select
+        value={farmId}
+        onChange={(event) => {
+          const nextFarm = farmIds.find((id) => id === event.target.value)
+          if (nextFarm) onChange(nextFarm)
+        }}
+      >
+        {farmIds.map((id) => <option key={id} value={id}>{farms[id].name}</option>)}
+      </select>
     </label>
   )
 }
@@ -74,6 +105,12 @@ export function RelationshipMark({ type }: { type: RelationshipType }) {
   )
 }
 
-export function RecordedAt({ value }: { value: string }) {
-  return <time dateTime={value}>{formatRecordedAt(value)} Dhaka</time>
+const recordDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'Asia/Dhaka' })
+
+export function RecordedAt({ value, dateOnly }: { value: string; dateOnly?: boolean }) {
+  return (
+    <time dateTime={value}>
+      {dateOnly ? recordDate.format(new Date(value)) : `${formatRecordedAt(value)} Dhaka`}
+    </time>
+  )
 }
