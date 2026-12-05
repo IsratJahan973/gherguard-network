@@ -1,4 +1,4 @@
-import { FileBadge, MapPin } from 'lucide-react'
+import { FileBadge, MapPin, ShieldCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { EvidenceRecord } from '../components/EvidenceRecord'
 import { Disclosure, FarmPicker, PageHeading, RecordedAt, RelationshipMark, useFarmQuery } from '../components/ui'
@@ -50,7 +50,7 @@ export function FarmPassports() {
           <div><dt>Documented connections</dt><dd>{records.length}</dd></div>
         </dl>
         {waterway && (
-          <p className="profile-barrier"><strong>Recorded waterway safeguard</strong> {waterway.barrier}</p>
+          <p className="profile-barrier"><ShieldCheck size={20} aria-hidden="true" /><span><strong>Recorded waterway safeguard</strong> {waterway.barrier}</span></p>
         )}
       </section>
 
@@ -59,39 +59,40 @@ export function FarmPassports() {
           <h2 id="passport-links">Farm activity records</h2>
           <span className="muted small">{records.length} documented {records.length === 1 ? 'record' : 'records'}</span>
         </div>
-        <div className="disclosure-list">
+        <ul className="activity-timeline">
           {records.map((record) => {
             const evidence = evidenceRecords[record.evidenceId]
             const relatedFarmId = otherFarm(record, farmId)
             const highlighted = record.evidenceId === highlightedEvidence
 
             return (
-              <Disclosure
-                key={`${record.id}-${highlighted}`}
-                initiallyOpen={highlighted}
-                className={highlighted ? 'highlighted-record' : undefined}
-                label={
-                  <span className="record-summary">
-                    <RelationshipMark type={record.type} />
-                    <span><strong>{evidence.title}</strong><span>Links to {farms[relatedFarmId].name} · {relationshipTypes[record.type].label}</span></span>
-                    <span className="record-date"><RecordedAt value={evidence.recordedAt} dateOnly /></span>
-                  </span>
-                }
-              >
-                <EvidenceRecord id={record.evidenceId} />
-                <dl className="facts evidence-facts">
-                  <div><dt>Recorded direction</dt><dd>{relationshipDirection(record)}</dd></div>
-                  <div><dt>Evidence strength</dt><dd>{record.confidence}</dd></div>
-                  <div><dt>Recorded biosecurity safeguard</dt><dd>{record.barrier}</dd></div>
-                </dl>
-                <div className="button-row">
-                  <Link className="text-link" to={path('/', { farm: farmId, edge: record.id, type: record.type })}>Inspect connection {record.id}</Link>
-                  <Link className="text-link" to={path('/passports', { farm: relatedFarmId, evidence: record.evidenceId })}>Open {farms[relatedFarmId].name} records</Link>
-                </div>
-              </Disclosure>
+              <li key={`${record.id}-${highlighted}`} data-type={record.type}>
+                <Disclosure
+                  initiallyOpen={highlighted}
+                  className={highlighted ? 'highlighted-record' : undefined}
+                  label={
+                    <span className="record-summary">
+                      <span className="icon-tile"><RelationshipMark type={record.type} /></span>
+                      <span><strong>{evidence.title}</strong><span>Links to {farms[relatedFarmId].name} · {relationshipTypes[record.type].label}</span></span>
+                      <span className="record-date"><RecordedAt value={evidence.recordedAt} dateOnly /></span>
+                    </span>
+                  }
+                >
+                  <EvidenceRecord id={record.evidenceId} />
+                  <dl className="facts evidence-facts">
+                    <div><dt>Recorded direction</dt><dd>{relationshipDirection(record)}</dd></div>
+                    <div><dt>Evidence strength</dt><dd>{record.confidence}</dd></div>
+                    <div><dt>Recorded biosecurity safeguard</dt><dd>{record.barrier}</dd></div>
+                  </dl>
+                  <div className="button-row">
+                    <Link className="text-link" to={path('/', { farm: farmId, edge: record.id, type: record.type })}>Inspect connection {record.id}</Link>
+                    <Link className="text-link" to={path('/passports', { farm: relatedFarmId, evidence: record.evidenceId })}>Open {farms[relatedFarmId].name} records</Link>
+                  </div>
+                </Disclosure>
+              </li>
             )
           })}
-        </div>
+        </ul>
       </section>
     </>
   )

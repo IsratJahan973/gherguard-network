@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, FormEvent } from 'react'
-import { ImagePlus, ShieldCheck } from 'lucide-react'
+import { ArrowRight, ClipboardPenLine, ImagePlus, ShieldCheck } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Disclosure, FarmPicker, PageHeading } from '../components/ui'
 import {
@@ -113,7 +113,7 @@ export function Report() {
 
   return (
     <>
-      <PageHeading title="Report a Pond Concern">
+      <PageHeading title="Report a Pond Concern" art="pond">
         Record what you noticed in the pond or shrimp.
       </PageHeading>
 
@@ -126,9 +126,12 @@ export function Report() {
       <form className="surface report-form" onSubmit={submit}>
         <div className="report-layout">
           <section className="report-fields" aria-labelledby="report-details">
-            <div>
-              <h2 id="report-details">Where and when</h2>
-              <p className="muted small field-intro">Farm, pond, time, and description are required.</p>
+            <div className="identity">
+              <span className="icon-tile"><ClipboardPenLine size={22} aria-hidden="true" /></span>
+              <div>
+                <h2 id="report-details">Where and when</h2>
+                <p className="muted small field-intro">Farm, pond, time, and description are required.</p>
+              </div>
             </div>
             <div className="form-row">
               <FarmPicker farmId={farmId} onChange={selectFarm} required />
@@ -181,13 +184,13 @@ export function Report() {
           <section className="report-photo" aria-labelledby="report-image">
             <div className="panel-heading">
               <h2 id="report-image">Observation photo</h2>
-              <span className="muted small">Optional</span>
+              <span className="quiet-tag">Optional</span>
             </div>
             <label className="upload-control" onDragOver={(event) => event.preventDefault()} onDrop={dropFile}>
               <span className="icon-tile"><ImagePlus size={22} aria-hidden="true" /></span>
               <span>
                 <strong id="upload-label">{localImage ? 'Replace photo' : 'Choose a photo'}</strong>
-                <span className="drop-hint">Or drop a photo here</span>
+                <span className="drop-hint">Or drop a photo here to preview it</span>
               </span>
               <input
                 className="sr-only"
@@ -234,7 +237,7 @@ export function Report() {
 
         <div className="report-actions">
           <div className="button-row">
-            <button className="button button-primary" type="submit">{incident ? 'Update demo report' : 'Submit demo report'}</button>
+            <button className="button button-primary" type="submit">{incident ? 'Update demo report' : 'Submit demo report'} <ArrowRight size={18} aria-hidden="true" /></button>
             {incident && <Link className="button button-secondary" to="/report">Start a new report</Link>}
           </div>
         </div>

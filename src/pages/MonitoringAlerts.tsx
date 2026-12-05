@@ -1,4 +1,4 @@
-import { Bell } from 'lucide-react'
+import { ArrowRight, Bell } from 'lucide-react'
 import { Link } from 'react-router'
 import { EvidenceRecord } from '../components/EvidenceRecord'
 import { Disclosure, EmptyState, PageHeading, RecordedAt, RelationshipMark, StatusPill } from '../components/ui'
@@ -35,7 +35,7 @@ export function MonitoringAlerts() {
             const evidence = evidenceRecords[relationship.evidenceId]
 
             return (
-              <article className="alert-row" key={alertId} aria-labelledby={`heading-${alertId}`}>
+              <article className="alert-row" key={alertId} aria-labelledby={`heading-${alertId}`} data-status={decision.status} data-priority={assessment.priority}>
                 <div className="alert-row-summary">
                   <div className="identity">
                     <span className="icon-tile"><Bell size={20} aria-hidden="true" /></span>
@@ -55,10 +55,10 @@ export function MonitoringAlerts() {
                     )}
                   </div>
                   <Link className="button button-secondary" to={path('/verification', { incident: source.id, case: reviewId })}>
-                    Open Expert Review
+                    Open Expert Review <ArrowRight size={16} aria-hidden="true" />
                   </Link>
                 </div>
-                <p className="alert-action"><strong>Current next step</strong> {reviewNextSteps[decision.status]}</p>
+                <p className="alert-action"><ArrowRight size={18} aria-hidden="true" /><span><strong>Current next step</strong> {reviewNextSteps[decision.status]}</span></p>
                 <Disclosure label="Why this farm was flagged" className="alert-evidence">
                   <EvidenceRecord id={relationship.evidenceId} />
                   <dl className="facts evidence-facts">

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FilePlus2, Flag, List, Network, Warehouse, Waves } from 'lucide-react'
+import { ArrowRight, FilePlus2, Flag, Layers3, List, Network, Warehouse, Waves } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { EvidenceRecord } from '../components/EvidenceRecord'
 import { Disclosure, PageHeading, RecordedAt, RelationshipMark, StatusPill } from '../components/ui'
@@ -8,10 +8,17 @@ import {
   evidenceRecords, farmIds, farms, incidentPond, incidentResponse, otherFarm, priorityDisclaimer,
   relationships, relationshipDirection, relationshipTypeIds, relationshipTypes,
 } from '../demoData'
-import type { FarmId, Incident, Relationship } from '../demoData'
+import type { FarmId, Incident, Relationship, RelationshipType } from '../demoData'
 import { useIncidentRoute } from '../incidentState'
 
 const canvas = { width: 720, height: 360 }
+
+const filterLabels = {
+  waterway: 'Waterway',
+  'post-larvae': 'Shrimp batch',
+  equipment: 'Equipment',
+  operational: 'Farm activity',
+} as const satisfies Record<RelationshipType, string>
 
 // These positions belong to the schematic. Farm records carry no geographic coordinates.
 const positions: Record<FarmId, { x: number; y: number }> = {
@@ -151,15 +158,22 @@ export function ExposureGraph() {
   return (
     <>
       <div className={incident ? 'network-intro scoped' : 'network-intro'}>
-        <div>
+        <div className="network-intro-copy">
           <PageHeading title="Connected Farms" eyebrow="Waterway-Aware Exposure Graph (WAEG)">
-            Pick a farm in the diagram or list, then choose a connection to see the record behind it.
+            Trace farm connections through waterways, shrimp batches, shared equipment, and activity records.
           </PageHeading>
           {!incident && (
             <div className="button-row">
               <Link className="button button-primary" to="/report"><FilePlus2 size={18} aria-hidden="true" /> Report a Pond Concern</Link>
-              <Link className="button button-secondary" to={path('/', { incident: defaultIncident.id })}>Explore sample incident</Link>
+              <Link className="button button-secondary" to={path('/', { incident: defaultIncident.id })}>Explore sample incident <ArrowRight size={17} aria-hidden="true" /></Link>
             </div>
+          )}
+          {!incident && (
+            <dl className="network-stats" aria-label="Demonstration network totals">
+              <div><dt>Demo farms</dt><dd><Warehouse size={18} aria-hidden="true" />{farmIds.length}</dd></div>
+              <div><dt>Recorded links</dt><dd><Network size={18} aria-hidden="true" />{relationships.length}</dd></div>
+              <div><dt>Connection types</dt><dd><Layers3 size={18} aria-hidden="true" />{relationshipTypeIds.length}</dd></div>
+            </dl>
           )}
         </div>
         {!incident && (
@@ -185,8 +199,8 @@ export function ExposureGraph() {
           <div className="graph-filters" role="group" aria-label="Filter connections by type">
             <button type="button" aria-pressed={filter === 'all'} onClick={() => changeSelection({ type: undefined, farm: farmId, edge: undefined })}>All links</button>
             {relationshipTypeIds.map((type) => (
-              <button type="button" key={type} aria-pressed={filter === type} onClick={() => changeSelection({ type, farm: farmId, edge: undefined })}>
-                <RelationshipMark type={type} />{relationshipTypes[type].label}
+              <button type="button" key={type} aria-label={relationshipTypes[type].label} aria-pressed={filter === type} onClick={() => changeSelection({ type, farm: farmId, edge: undefined })}>
+                <RelationshipMark type={type} />{filterLabels[type]}
               </button>
             ))}
           </div>
@@ -195,6 +209,10 @@ export function ExposureGraph() {
             <div className="graph-canvas" role="group" aria-label="Select a farm in the diagram">
               <svg viewBox={`0 0 ${canvas.width} ${canvas.height}`} preserveAspectRatio="none" aria-hidden="true">
                 <defs>
+                  <linearGradient id="pond-fill" x1="0" y1="0" x2="0.8" y2="1">
+                    <stop stopColor="#d8e9d9" />
+                    <stop offset="1" stopColor="#ebf0de" />
+                  </linearGradient>
                   <marker id="documented-direction" viewBox="0 0 10 10" markerWidth="8" markerHeight="8" refX="8" refY="5" orient="auto">
                     <path d="M1 1 L9 5 L1 9Z" fill={relationshipTypes.waterway.color} />
                   </marker>
@@ -206,6 +224,7 @@ export function ExposureGraph() {
                 <path className="canal-bank" d="M-20 235 C130 223 169 114 264 127 S394 229 507 165 552 67 744 89" />
                 <path className="canal-center" d="M-20 235 C130 223 169 114 264 127 S394 229 507 165 552 67 744 89" />
                 <path className="canal-branch" d="M477 180 C423 245 474 272 452 294 S396 327 414 365" />
+                <path className="canal-ripple" d="M-20 241 C130 229 169 120 264 133 S394 235 507 171 552 73 744 95" />
                 {visibleRelationships.filter((link) => link.id !== selectedEdge?.id).map((link) => (
                   <GraphEdge key={link.id} link={link} selected={false} />
                 ))}
@@ -255,7 +274,7 @@ export function ExposureGraph() {
               {selectedEdge && <li><span className="key-selected-link" aria-hidden="true" />Selected connection</li>}
             </ul>
           )}
-          <Disclosure label="Connection legend" className="network-legend">
+          <Disclosure label={<span className="disclosure-label"><Layers3 size={18} aria-hidden="true" />Connection legend</span>} className="network-legend">
             <dl className="relationship-legend">
               {relationshipTypeIds.map((type) => (
                 <div key={type}>

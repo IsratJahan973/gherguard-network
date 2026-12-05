@@ -1,17 +1,25 @@
 import type { ReactNode } from 'react'
-import { ChevronDown, FlaskConical } from 'lucide-react'
+import { ChevronDown, FlaskConical, Inbox } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { defaultFarmId, farmIds, farms, formatRecordedAt, relationshipTypes } from '../demoData'
 import type { FarmId, RelationshipType, ReviewStatus } from '../demoData'
 
-export function PageHeading({ title, eyebrow, children, actions }: {
+const headingArt = {
+  pond: '/pond-atlas.svg',
+  shrimp: '/shrimp-study.svg',
+  water: '/water-study.svg',
+} as const
+
+export function PageHeading({ title, eyebrow, children, actions, art }: {
   title: string
   eyebrow?: string
   children?: ReactNode
   actions?: ReactNode
+  art?: keyof typeof headingArt
 }) {
   return (
-    <header className="page-heading">
+    <header className="page-heading" data-art={art}>
+      {art && <img className="heading-art" src={headingArt[art]} alt="" />}
       <div className="page-heading-copy">
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
         <h1>{title}</h1>
@@ -55,6 +63,7 @@ export function Disclosure({ label, children, initiallyOpen, className = '' }: {
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="empty-state">
+      <span className="icon-tile"><Inbox size={25} aria-hidden="true" /></span>
       <h2>{title}</h2>
       {children}
     </div>

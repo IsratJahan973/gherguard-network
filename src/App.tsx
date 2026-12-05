@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Bell, ClipboardCheck, Droplets, FileBadge, FilePlus2, Menu, Network, ScanLine, X,
+  Bell, ChevronRight, ClipboardCheck, Droplets, FileBadge, FilePlus2, MapPin, Menu, Network, ScanLine, Waves, X,
 } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import { DemoLabel, PageHeading } from './components/ui'
@@ -113,6 +113,7 @@ function AppShell() {
         </nav>
 
         <div className="sidebar-footer">
+          <Waves size={21} aria-hidden="true" />
           <strong>Team UnderLine</strong>
           <span>Aethermind 2026 · Round 1</span>
         </div>
@@ -121,13 +122,13 @@ function AppShell() {
       <div className="workspace">
         <header className="topbar">
           <div className="topbar-context">
-            <span>Bangladesh pilot</span>
-            {activeLink && <><span aria-hidden="true">/</span><strong>{activeLink.label}</strong></>}
+            <span className="pilot-crumb"><MapPin size={15} aria-hidden="true" />Bangladesh pilot</span>
+            {activeLink && <><ChevronRight size={14} aria-hidden="true" /><strong>{activeLink.label}</strong></>}
           </div>
           <DemoLabel />
         </header>
 
-        <main className="main-content" id="main-content" tabIndex={-1} ref={main}>
+        <main className="main-content" data-page={pathname.slice(1) || 'network'} id="main-content" tabIndex={-1} ref={main}>
           <IncidentWorkflow />
           <Routes>
             <Route path="/" element={<ExposureGraph />} />

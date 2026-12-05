@@ -1,4 +1,4 @@
-import { ClipboardCheck, ImageOff, ScanLine } from 'lucide-react'
+import { Check, ClipboardCheck, ImageOff, ScanLine, Shrimp } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { Disclosure, PageHeading, StatusPill } from '../components/ui'
 import {
@@ -21,6 +21,7 @@ export function HealthScreening() {
     <>
       <PageHeading
         title="Shrimp Photo Check"
+        art="shrimp"
         actions={incident && <Link className="button button-secondary" to="/screening">Browse sample scenarios</Link>}
       >
         {incident ? 'See the demo result and what to do next.' : 'Choose a sample to see how the demo photo check works.'}
@@ -32,23 +33,27 @@ export function HealthScreening() {
 
       <div className={!incident && screening ? 'screening-workspace' : 'screening-workspace single-column'}>
         {!incident && (
-          <section className="surface record-panel" aria-labelledby="screening-examples">
+          <section className="surface record-panel sample-library" aria-labelledby="screening-examples">
             <h2 id="screening-examples">Sample scenarios</h2>
             <ul className="screening-options">
               {screeningIds.map((id) => {
                 const sample = getScreening(id)
-                const Icon = 'rejectionReason' in sample ? ImageOff : sample.referralReason ? ClipboardCheck : ScanLine
+                const rejected = 'rejectionReason' in sample
+                const outcome = rejected ? 'rejected' : sample.referralReason ? 'referred' : sample.result === 'Healthy' ? 'healthy' : 'observation'
+                const Icon = rejected ? ImageOff : sample.referralReason ? ClipboardCheck : Shrimp
 
                 return (
                   <li key={id}>
                     <button
-                      className="select-row"
+                      className="select-row scenario-option"
+                      data-outcome={outcome}
                       type="button"
                       aria-pressed={sampleId === id}
                       onClick={() => setParams({ sample: id })}
                     >
-                      <Icon size={20} aria-hidden="true" />
+                      <span className="scenario-icon"><Icon size={25} aria-hidden="true" /></span>
                       <strong>{screenings[id].name}</strong>
+                      {sampleId === id && <Check className="scenario-selected" size={17} aria-hidden="true" />}
                     </button>
                   </li>
                 )
@@ -76,7 +81,7 @@ export function HealthScreening() {
                 </>
               ) : (
                 <>
-                  <div className={`result-callout${screening.referralReason ? ' referred' : ''}`}>
+                  <div className="result-callout" data-outcome={screening.referralReason ? 'referred' : screening.result === 'Healthy' ? 'healthy' : 'observation'}>
                     <span className="icon-tile">
                       {screening.referralReason ? <ClipboardCheck size={24} aria-hidden="true" /> : <ScanLine size={24} aria-hidden="true" />}
                     </span>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ClipboardCheck } from 'lucide-react'
+import { ArrowRight, Check, ClipboardCheck, ClipboardList, Clock3 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { EvidenceRecord } from '../components/EvidenceRecord'
 import { Disclosure, EmptyState, PageHeading, StatusPill } from '../components/ui'
@@ -31,12 +31,12 @@ function ReviewDetail({ response }: { response: Review }) {
 
   return (
     <article className="surface record-panel review-detail" id={reviewId} aria-labelledby="review-case-heading">
-      <div className="panel-heading">
+      <div className="panel-heading review-case-header">
         <div className="identity">
           <span className="icon-tile"><ClipboardCheck size={23} aria-hidden="true" /></span>
           <div><h2 id="review-case-heading" tabIndex={-1}>{farms[targetFarmId].name}</h2><p className="muted small">{reviewId} · Demo review</p></div>
         </div>
-        <Link className="text-link" to={path('/alerts', { incident: incident.id })}>View related alert</Link>
+        <Link className="text-link" to={path('/alerts', { incident: incident.id })}>View related alert <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
 
       <dl className="review-facts">
@@ -58,6 +58,7 @@ function ReviewDetail({ response }: { response: Review }) {
       </Disclosure>
 
       <div className="review-action">
+        <h3>Review decision</h3>
         <div className="review-status" role="status">
           <StatusPill tone={decision.status}>{reviewStatusLabels[decision.status]}</StatusPill>
           <p><strong>Current next step</strong> {reviewNextSteps[decision.status]}{saved && ' Decision saved in this tab.'}</p>
@@ -71,8 +72,8 @@ function ReviewDetail({ response }: { response: Review }) {
         </label>
         <p className="muted small" id="review-note-help">Demo notes and decisions stay in this browser tab.</p>
         <div className="button-row">
-          <button className="button button-primary" type="button" onClick={() => recordDecision('reviewed')}>Mark reviewed</button>
-          <button className="button button-secondary" type="button" onClick={() => recordDecision('follow-up')}>Request follow-up</button>
+          <button className="button button-primary" type="button" onClick={() => recordDecision('reviewed')}><Check size={17} aria-hidden="true" /> Mark reviewed</button>
+          <button className="button button-secondary" type="button" onClick={() => recordDecision('follow-up')}><Clock3 size={17} aria-hidden="true" /> Request follow-up</button>
         </div>
       </div>
     </article>
@@ -104,8 +105,8 @@ export function ExpertVerification() {
         <div className="review-workspace">
           <nav className="surface review-queue" aria-label="Review queue">
             <div className="panel-heading">
-              <h2>Review queue</h2>
-              <span className="muted small">{pending} pending</span>
+              <h2 className="disclosure-label"><ClipboardList size={20} aria-hidden="true" />Review queue</h2>
+              <span className="quiet-tag">{pending} pending</span>
             </div>
             <ul>
               {reviews.map((item) => {
