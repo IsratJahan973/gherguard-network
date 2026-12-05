@@ -19,18 +19,18 @@ const navigation = [
   {
     name: 'Farm workspace',
     links: [
-      { to: '/', label: 'Farm network', icon: Network },
-      { to: '/report', label: 'Report observation', icon: FilePlus2 },
-      { to: '/ponds', label: 'Pond health', icon: Droplets },
-      { to: '/passports', label: 'Farm records', icon: FileBadge },
+      { to: '/', label: 'Connected Farms', icon: Network },
+      { to: '/report', label: 'Report a Pond Concern', icon: FilePlus2 },
+      { to: '/ponds', label: 'Pond Water Check', icon: Droplets },
+      { to: '/passports', label: 'Farm Records', icon: FileBadge },
       { to: '/alerts', label: 'Alerts', icon: Bell },
     ],
   },
   {
     name: 'Expert workspace',
     links: [
-      { to: '/screening', label: 'Health screening', icon: ScanLine },
-      { to: '/verification', label: 'Expert verification', icon: ClipboardCheck },
+      { to: '/screening', label: 'Shrimp Photo Check', icon: ScanLine },
+      { to: '/verification', label: 'Expert Review', icon: ClipboardCheck },
     ],
   },
 ]
@@ -140,7 +140,7 @@ function AppShell() {
             <Route path="*" element={
               <>
                 <PageHeading title="Page not found" />
-                <Link className="button button-primary" to="/">Open Farm Network</Link>
+                <Link className="button button-primary" to="/">Open Connected Farms</Link>
               </>
             } />
           </Routes>

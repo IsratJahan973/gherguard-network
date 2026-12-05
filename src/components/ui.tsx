@@ -75,15 +75,17 @@ export function useFarmQuery(fallback: FarmId = defaultFarmId) {
   return { farmId, selectFarm }
 }
 
-export function FarmPicker({ farmId, onChange }: {
+export function FarmPicker({ farmId, onChange, required }: {
   farmId: FarmId
   onChange: (farmId: FarmId) => void
+  required?: boolean
 }) {
   return (
     <label className="field farm-picker">
       <span>Farm</span>
       <select
         value={farmId}
+        required={required}
         onChange={(event) => {
           const nextFarm = farmIds.find((id) => id === event.target.value)
           if (nextFarm) onChange(nextFarm)

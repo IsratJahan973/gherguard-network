@@ -8,11 +8,11 @@ Farmers record pond observations and operational activities in different places.
 
 ## Explore the Round 1 workflow
 
-1. **Report.** Open Farm Network and choose **Report observation**. Select a demo farm and pond, set the observation time in Dhaka time, and add a description. Preview a local photo or use the bundled sample. Open **Demo settings** to choose a screening scenario.
-2. **Screen.** Explore the four preset visual classes: Healthy, Black Gill, WSSV, and BG+WSSV. The image-quality rejection and low-confidence referral scenarios show separate paths. The selected scenario supplies the output.
-3. **Context.** Inspect synthetic temperature, salinity, and dissolved oxygen readings, the readings behind the illustrative pond rule, and related biosecurity records.
-4. **Connect.** Open the source incident’s exposure graph. Compare **Recent relationship** and **Older relationship** for the same evidence. Open a farm passport to see the shared evidence record.
-5. **Respond.** Open an alert’s evidence or its case in the expert review queue. Record a simulated review or request follow-up. The review status also appears on the alert.
+1. **Report.** Open Connected Farms and choose **Report a Pond Concern**. Select a demo farm and pond, enter the time in Dhaka time, and add a description. Preview a local photo or use the bundled sample. Open **Demo settings** to choose a photo-check scenario.
+2. **Screen.** Shrimp Photo Check includes Healthy, Black Gill, WSSV, and BG+WSSV results. The unclear-photo examples show when to choose another image or request expert review. The selected demo scenario supplies the output.
+3. **Context.** Pond Water Check shows temperature, salinity, dissolved oxygen, and changes between available demo readings. The incident view includes farm activity and biosecurity records.
+4. **Connect.** Open Connected Farms and choose a farm or connection. Compare **Recent relationship** and **Older relationship** for the same evidence. Open Farm Records to inspect the source.
+5. **Respond.** Open an alert’s evidence or its case in Expert Review. Record a simulated review or request follow-up. The review status also appears on the alert.
 
 The sample incident can also be opened directly at `/?incident=INC-01`. Existing graph, passport, pond, screening, alert, and verification routes support direct navigation.
 
@@ -44,7 +44,7 @@ npm run preview
 | CSS, SVG, and browser APIs | Responsive styling, schematic graph, local image preview, and session state |
 | Node.js test runner | Fixture and workflow-data checks |
 
-**AI development tools.** OpenAI Codex assisted with frontend development, proposal alignment, and verification. OpenAI image generation created the illustrative pilot landscape on Farm Network.
+**AI development tools.** OpenAI Codex assisted with frontend development, proposal alignment, and verification. OpenAI image generation created the illustrative pilot landscape on Connected Farms.
 
 **Runtime APIs.** The Round 1 prototype uses no external runtime API integration or backend service. The browser loads bundled assets and runs the demonstration locally.
 

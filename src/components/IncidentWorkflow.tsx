@@ -18,7 +18,7 @@ export function IncidentWorkflow() {
   if (missingIncident) {
     return (
       <p className="notice" role="status">
-        This report is unavailable in this tab. <Link to="/report">Start a demo report</Link>
+        This report is unavailable in this tab. <Link to="/report">Report a Pond Concern</Link>
       </p>
     )
   }
@@ -30,11 +30,9 @@ export function IncidentWorkflow() {
   return (
     <section className="incident-header" aria-label="Current demonstration incident">
       <div className="incident-heading">
-        <div>
-          <strong>Incident {incident.id}</strong>
-          <p>{farms[pond.farmId].name} · {pond.name} · <RecordedAt value={incident.observedAt} /></p>
-        </div>
-        <Link to="/" className="incident-overview">All farms</Link>
+        <strong>Incident {incident.id}</strong>
+        <Link to="/" className="incident-overview">All connected farms</Link>
+        <p>{farms[pond.farmId].name} · {pond.name} · <RecordedAt value={incident.observedAt} /></p>
       </div>
       <nav className="incident-steps" aria-label="Incident workflow">
         <ol>

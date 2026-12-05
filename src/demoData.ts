@@ -26,10 +26,10 @@ export const ponds = [
 export type PondId = (typeof ponds)[number]['id']
 
 export const relationshipTypes = {
-  waterway: { label: 'Waterway', color: '#276d9a', dash: undefined },
-  'post-larvae': { label: 'Post-larvae batch', color: '#9b4f13', dash: '2 6' },
-  equipment: { label: 'Shared equipment', color: '#7351a7', dash: '8 6' },
-  operational: { label: 'Operational record', color: '#526c79', dash: '9 5 2 5' },
+  waterway: { label: 'Waterway', description: 'A recorded water source or route links the farms.', color: '#276d9a', dash: undefined },
+  'post-larvae': { label: 'Shared shrimp batch', description: 'The farms recorded the same batch of young shrimp (post-larvae).', color: '#9b4f13', dash: '2 6' },
+  equipment: { label: 'Shared equipment', description: 'The farms recorded the same tools or equipment.', color: '#7351a7', dash: '8 6' },
+  operational: { label: 'Farm activity records', description: 'A farm activity, such as a maintenance visit, appears in both records.', color: '#526c79', dash: '9 5 2 5' },
 } as const
 
 export type RelationshipType = keyof typeof relationshipTypes
@@ -185,16 +185,16 @@ type Screening = AcceptedScreening | RejectedScreening
 
 export const screenings = {
   'SCR-01': {
-    name: 'Low-confidence WSSV referral', result: 'WSSV', confidence: 'Low',
-    referralReason: 'The preset sample represents ambiguous visible features. An expert should review the observation and its context.',
+    name: 'Unclear photo — expert review suggested', result: 'WSSV', confidence: 'Low',
+    referralReason: 'This scenario simulates a photo that is hard to interpret. An expert should review the observation alongside the pond records.',
   },
   'SCR-02': { name: 'Healthy sample', result: 'Healthy', confidence: 'High' },
   'SCR-03': { name: 'Black Gill sample', result: 'Black Gill', confidence: 'Moderate' },
   'SCR-04': { name: 'WSSV sample', result: 'WSSV', confidence: 'High' },
   'SCR-05': { name: 'BG+WSSV sample', result: 'BG+WSSV', confidence: 'Moderate' },
   'SCR-06': {
-    name: 'Image-quality rejection',
-    rejectionReason: 'The preset poor-quality sample represents a blurred view with too little detail to assess.',
+    name: 'Photo too unclear to assess',
+    rejectionReason: 'This scenario simulates a blurred photo with too little detail to assess.',
   },
 } as const satisfies Record<string, Screening>
 
@@ -206,7 +206,8 @@ export function getScreening(sampleId: ScreeningId): Screening {
 }
 
 export const screeningDisclaimer = 'Simulated visual screening. Laboratory diagnosis requires separate testing.'
-export const priorityDisclaimer = 'Review priority guides follow-up. It does not indicate confirmed infection or infection probability.'
+export const screeningScenarioNote = 'The selected demo scenario determines the screening result. Local photos are for preview only.'
+export const priorityDisclaimer = 'Review priority suggests which farms to follow up with first. Infection status and likelihood are unknown.'
 
 export type IncidentDetails = {
   pondId: PondId
@@ -279,6 +280,12 @@ export const reviewStatusLabels = {
   pending: 'Pending',
   reviewed: 'Reviewed',
   'follow-up': 'Follow-up required',
+} as const satisfies Record<ReviewStatus, string>
+
+export const reviewNextSteps = {
+  pending: 'Awaiting a simulated expert review.',
+  reviewed: 'Continue scheduled monitoring.',
+  'follow-up': 'Request a fresh observation and check the supporting records.',
 } as const satisfies Record<ReviewStatus, string>
 
 export type ReviewDecision = { status: ReviewStatus; note: string }
