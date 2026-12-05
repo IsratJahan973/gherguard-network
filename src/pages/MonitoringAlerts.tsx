@@ -4,7 +4,7 @@ import { EvidenceRecord } from '../components/EvidenceRecord'
 import { Disclosure, EmptyState, PageHeading, RecordedAt, RelationshipMark, StatusPill } from '../components/ui'
 import {
   assessRelationship, evidenceRecords, farms, incidentPond, incidentResponse,
-  priorityDisclaimer, relationshipDirection, relationshipTypes, reviewStatusLabels,
+  priorityDisclaimer, relationshipDirection, relationshipTypes, reviewNextSteps, reviewStatusLabels,
 } from '../demoData'
 import { useIncidentRoute, useIncidents } from '../incidentState'
 
@@ -20,7 +20,7 @@ export function MonitoringAlerts() {
   return (
     <>
       <PageHeading title="Alerts">
-        See which demo farms need follow-up and the connection behind each alert.
+        See which demo farms to follow up with, why they were flagged, and who still needs review.
       </PageHeading>
 
       {alerts.length ? (
@@ -41,32 +41,37 @@ export function MonitoringAlerts() {
                     <span className="icon-tile"><Bell size={20} aria-hidden="true" /></span>
                     <div>
                       <h3 id={`heading-${alertId}`}>{farms[targetFarmId].name} follow-up</h3>
-                      <p className="muted small">{source.id} · {evidence.title}</p>
+                      <p className="muted small">Incident {source.id} · {evidence.title}</p>
                     </div>
                   </div>
                   <div className="alert-connection">
                     <RelationshipMark type={relationship.type} />
                     <span>{relationshipTypes[relationship.type].label}<small>{relationship.id}</small></span>
                   </div>
-                  <div className="alert-statuses">
-                    <StatusPill tone={assessment.priority === 'High review' ? 'urgent' : 'neutral'}>{assessment.priority}</StatusPill>
-                    <StatusPill tone={decision.status}>{reviewStatusLabels[decision.status]}</StatusPill>
+                  <div className="alert-statuses" role="group" aria-label="Expert review status">
+                    <StatusPill tone={decision.status}><span className="sr-only">Status </span>{reviewStatusLabels[decision.status]}</StatusPill>
+                    {decision.status === 'pending' && (
+                      <StatusPill tone={assessment.priority === 'High review' ? 'urgent' : 'neutral'}><span className="sr-only">Initial priority </span>{assessment.priority}</StatusPill>
+                    )}
                   </div>
                   <Link className="button button-secondary" to={path('/verification', { incident: source.id, case: reviewId })}>
-                    Open expert review
+                    Open Expert Review
                   </Link>
                 </div>
-                <Disclosure label="Alert evidence" className="alert-evidence">
+                <p className="alert-action"><strong>Current next step</strong> {reviewNextSteps[decision.status]}</p>
+                <Disclosure label="Why this farm was flagged" className="alert-evidence">
                   <EvidenceRecord id={relationship.evidenceId} />
-                  <dl className="facts">
-                    <div><dt>Suggested action</dt><dd>{assessment.action}</dd></div>
-                    <div><dt>Direction</dt><dd>{relationshipDirection(relationship)}</dd></div>
-                    <div><dt>Assessment</dt><dd>{alertId} · <RecordedAt value={assessment.assessmentAt} /></dd></div>
+                  <dl className="facts evidence-facts">
+                    <div><dt>Recorded direction</dt><dd>{relationshipDirection(relationship)}</dd></div>
+                    <div><dt>Evidence strength</dt><dd>{relationship.confidence}</dd></div>
+                    <div><dt>Initial assessment priority</dt><dd>{assessment.priority}</dd></div>
+                    <div><dt>Initial assessment recommendation</dt><dd>{assessment.action}</dd></div>
+                    <div><dt>Demo assessment</dt><dd>{alertId} · <RecordedAt value={assessment.assessmentAt} /></dd></div>
                   </dl>
                   <div className="button-row">
                     <Link className="text-link" to={path('/', {
                       incident: source.id, farm: targetFarmId, type: relationship.type, edge: relationship.id,
-                    })}>Open relationship {relationship.id}</Link>
+                    })}>Open connection {relationship.id}</Link>
                     <Link className="text-link" to={path('/screening', { incident: source.id })}>
                       View {source.id} · {farms[incidentPond(source).farmId].name}
                     </Link>
@@ -78,7 +83,7 @@ export function MonitoringAlerts() {
         </section>
       ) : (
         <EmptyState title="No alert for this incident">
-          <p>Choose an accepted demo screening scenario to explore follow-up.</p>
+          <p>Choose a demo scenario with a photo-check result to see a follow-up alert.</p>
           <Link className="button button-secondary" to={path('/report')}>Return to report</Link>
         </EmptyState>
       )}

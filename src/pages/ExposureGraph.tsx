@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Warehouse, FilePlus2, List, Network, Waves } from 'lucide-react'
+import { FilePlus2, Flag, List, Network, Warehouse, Waves } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { EvidenceRecord } from '../components/EvidenceRecord'
 import { Disclosure, PageHeading, RecordedAt, RelationshipMark, StatusPill } from '../components/ui'
@@ -36,9 +36,9 @@ function GraphEdge({ link, selected }: { link: Relationship; selected: boolean }
   const to = coordinates(target)
   const { color, dash } = relationshipTypes[link.type]
   const paint = {
-    stroke: color, strokeWidth: selected ? 4 : 2.25, strokeDasharray: dash,
+    stroke: color, strokeWidth: selected ? 4.5 : 2.25, strokeDasharray: dash,
     strokeLinecap: 'round' as const, vectorEffect: 'non-scaling-stroke',
-    opacity: selected ? 1 : 0.82,
+    opacity: selected ? 1 : 0.94,
   }
 
   if (direction.kind !== 'directed') {
@@ -78,35 +78,37 @@ function ConnectionSummary({ link, farmId, incident }: { link: Relationship; far
           )}
         </div>
         <p>{record.description}</p>
-        <p className="connection-meta">
-          <strong>{link.confidence} evidence strength</strong><span aria-hidden="true">·</span><RecordedAt value={record.recordedAt} dateOnly />
-        </p>
+        <dl className="connection-facts">
+          <div><dt>Recorded direction</dt><dd>{relationshipDirection(link)}</dd></div>
+          <div><dt>Evidence strength</dt><dd>{link.confidence}</dd></div>
+          <div><dt>Connection event</dt><dd><RecordedAt value={link.eventAt} dateOnly /></dd></div>
+          <div><dt>Evidence recorded</dt><dd><RecordedAt value={record.recordedAt} dateOnly /></dd></div>
+        </dl>
+        <p className="recorded-safeguard"><strong>Recorded biosecurity safeguard</strong> {link.barrier}</p>
         {assessment && (
           <>
-            <p className="next-step"><strong>Next step</strong> {assessment.action}</p>
+            <p className="next-step"><strong>Suggested follow-up</strong> {assessment.action}</p>
             <p className="muted small">{assessment.relevance} · {formatElapsed(assessment.elapsedHours)} since the connection event</p>
             <p className="fine-print">{priorityDisclaimer}</p>
           </>
         )}
       </section>
 
+      {assessment && response?.relationship.id === link.id && (
+        <Link className="button button-primary" to={path('/alerts')}>View follow-up alert</Link>
+      )}
       <Disclosure label="Evidence and record details" key={link.id}>
         <EvidenceRecord id={link.evidenceId} showDescription={false} />
         <dl className="facts">
           <div><dt>Connection</dt><dd>{link.id} · {relationshipTypes[link.type].label}</dd></div>
-          <div><dt>Direction</dt><dd>{relationshipDirection(link)}</dd></div>
           <div><dt>Connection event</dt><dd><RecordedAt value={link.eventAt} /></dd></div>
-          <div><dt>Evidence strength</dt><dd>{link.confidence} · {link.confidenceReason}</dd></div>
-          <div><dt>Recorded biosecurity barrier</dt><dd>{link.barrier}</dd></div>
-          {assessment && <div><dt>Assessment time</dt><dd><RecordedAt value={assessment.assessmentAt} /></dd></div>}
+          <div><dt>Why the evidence is {link.confidence.toLowerCase()}</dt><dd>{link.confidenceReason}</dd></div>
+          {assessment && <div><dt>Demo assessment time</dt><dd><RecordedAt value={assessment.assessmentAt} /></dd></div>}
         </dl>
         <Link className="text-link" to={path('/passports', { farm: farmId, evidence: link.evidenceId })}>
           Open evidence in farm records
         </Link>
       </Disclosure>
-      {assessment && response?.relationship.id === link.id && (
-        <Link className="button button-primary" to={path('/alerts')}>View targeted alert</Link>
-      )}
     </div>
   )
 }
@@ -114,7 +116,9 @@ function ConnectionSummary({ link, farmId, incident }: { link: Relationship; far
 export function ExposureGraph() {
   const { incident, age, path } = useIncidentRoute()
   const [params, setParams] = useSearchParams()
-  const [view, setView] = useState<'diagram' | 'list'>('diagram')
+  const [view, setView] = useState<'diagram' | 'list'>(() =>
+    window.matchMedia('(max-width: 32rem)').matches ? 'list' : 'diagram',
+  )
   const response = incident && incidentResponse(incident)
   const sourceFarmId = incident && incidentPond(incident).farmId
   const requestedEdge = relationships.find((link) => link.id === params.get('edge'))
@@ -148,12 +152,12 @@ export function ExposureGraph() {
     <>
       <div className={incident ? 'network-intro scoped' : 'network-intro'}>
         <div>
-          <PageHeading title="Farm Network" eyebrow="Waterway-Aware Exposure Graph">
-            See how farms are connected and which records support each link.
+          <PageHeading title="Connected Farms" eyebrow="Waterway-Aware Exposure Graph (WAEG)">
+            Pick a farm in the diagram or list, then choose a connection to see the record behind it.
           </PageHeading>
           {!incident && (
             <div className="button-row">
-              <Link className="button button-primary" to="/report"><FilePlus2 size={18} aria-hidden="true" /> Report observation</Link>
+              <Link className="button button-primary" to="/report"><FilePlus2 size={18} aria-hidden="true" /> Report a Pond Concern</Link>
               <Link className="button button-secondary" to={path('/', { incident: defaultIncident.id })}>Explore sample incident</Link>
             </div>
           )}
@@ -178,7 +182,7 @@ export function ExposureGraph() {
               <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={16} aria-hidden="true" />List</button>
             </div>
           </div>
-          <div className="graph-filters" role="group" aria-label="Filter relationships by type">
+          <div className="graph-filters" role="group" aria-label="Filter connections by type">
             <button type="button" aria-pressed={filter === 'all'} onClick={() => changeSelection({ type: undefined, farm: farmId, edge: undefined })}>All links</button>
             {relationshipTypeIds.map((type) => (
               <button type="button" key={type} aria-pressed={filter === type} onClick={() => changeSelection({ type, farm: farmId, edge: undefined })}>
@@ -217,8 +221,10 @@ export function ExposureGraph() {
                   aria-label={id === sourceFarmId ? `${farms[id].name}, incident farm` : undefined}
                   onClick={() => selectFarm(id)}
                 >
-                  <span className="node-point"><Waves size={19} aria-hidden="true" /></span>
-                  <span className="node-name">{farms[id].name}</span>
+                  <span className="node-point">
+                    {id === sourceFarmId ? <Flag size={18} aria-hidden="true" /> : <Waves size={19} aria-hidden="true" />}
+                  </span>
+                  <span className="node-name" data-position={positions[id].y < 30 ? 'above' : id === 'canal-bend' ? 'offset' : 'below'}>{farms[id].name}</span>
                 </button>
               ))}
             </div>
@@ -239,15 +245,35 @@ export function ExposureGraph() {
             </ul>
           )}
           <div className="graph-footer">
-            <span>{view === 'diagram' ? 'Schematic demo · Arrows show recorded direction' : 'Select a farm to view its connections'}</span>
-            <a href="#relationship-evidence">View {farm.name} details</a>
+            <span>{view === 'diagram' ? 'Schematic demo · Arrows follow recorded direction' : 'Select a farm to see its connections'}</span>
+            <a href="#relationship-evidence">Inspect {farm.name}</a>
           </div>
+          {view === 'diagram' && (
+            <ul className="diagram-key" aria-label="Diagram symbols">
+              <li><span className="key-selected-farm" aria-hidden="true" />Selected farm</li>
+              {sourceFarmId && <li><Flag size={15} aria-hidden="true" />Incident farm</li>}
+              {selectedEdge && <li><span className="key-selected-link" aria-hidden="true" />Selected connection</li>}
+            </ul>
+          )}
+          <Disclosure label="Connection legend" className="network-legend">
+            <dl className="relationship-legend">
+              {relationshipTypeIds.map((type) => (
+                <div key={type}>
+                  <dt><RelationshipMark type={type} />{relationshipTypes[type].label}</dt>
+                  <dd>{relationshipTypes[type].description}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="muted small">An arrow points in the direction written in the record. A line without an arrow shows a shared connection or a direction missing from the record.</p>
+            <p className="muted small">Evidence strength describes how clearly the records support a connection. Photo-check confidence belongs to the demo screening result.</p>
+          </Disclosure>
         </section>
 
-        <section className="network-inspector" id="relationship-evidence" aria-labelledby="evidence-heading">
+        <section className="network-inspector" id="relationship-evidence" aria-labelledby="evidence-heading" tabIndex={-1}>
           <div className="inspector-farm">
             <span className="icon-tile"><Warehouse size={21} aria-hidden="true" /></span>
-            <div><h2 id="evidence-heading">{farm.name}</h2><p className="muted small">{farm.code} · {connections.length} {connections.length === 1 ? 'visible connection' : 'visible connections'}</p></div>
+            <div><h2 id="evidence-heading">{farm.name}</h2><p className="muted small">{farm.code} · {connections.length} {connections.length === 1 ? 'connection shown' : 'connections shown'}</p></div>
+            {farmId === sourceFarmId && <span className="inspector-source"><Flag size={14} aria-hidden="true" />Incident farm</span>}
           </div>
           {connections.length > 0 && (
             <ul className="connection-list" aria-label="Connections for selected farm">
@@ -271,7 +297,7 @@ export function ExposureGraph() {
             </ul>
           )}
           {response && (
-            <div className="segmented assessment-controls" role="group" aria-label="Illustrative relationship age">
+            <div className="segmented assessment-controls" role="group" aria-label="Demo connection timing">
               {(['recent', 'older'] as const).map((preset) => (
                 <button
                   key={preset}

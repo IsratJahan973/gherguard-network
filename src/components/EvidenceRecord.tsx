@@ -9,7 +9,7 @@ export function EvidenceRecord({ id, showDescription = true }: { id: EvidenceId;
     <div className="source-record">
       <strong>{id} · {record.title}</strong>
       {showDescription && <p>{record.description}</p>}
-      <small>Synthetic record · <RecordedAt value={record.recordedAt} /></small>
+      <small>Demo evidence recorded <RecordedAt value={record.recordedAt} /></small>
     </div>
   )
 }
