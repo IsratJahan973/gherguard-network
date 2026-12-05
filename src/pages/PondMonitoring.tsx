@@ -1,10 +1,12 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Droplets, Thermometer, Waves } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { EvidenceRecord } from '../components/EvidenceRecord'
+import { Recommendations } from '../components/Recommendations'
 import { DemoLabel, Disclosure, EmptyState, FarmPicker, PageHeading, RecordedAt, useFarmQuery } from '../components/ui'
 import { evidenceRecords, farms, incidentPond, incidentResponse, ponds, readingsFor, relationshipsFor } from '../demoData'
 import type { PondReading } from '../demoData'
 import { useIncidentRoute } from '../incidentState'
+import { describeReadingChange } from '../recommendations'
 
 const metrics = [
   { key: 'temperature', label: 'Temperature', unit: '°C', help: 'How warm the water is.', icon: Thermometer },
@@ -59,10 +61,10 @@ export function PondMonitoring() {
     <>
       <PageHeading title="Pond Water Check" art="water" actions={response && (
         <Link className="button button-primary" to={path('/', { farm: response.targetFarmId, edge: response.relationship.id })}>
-          Explore Connected Farms
+          Explore Farm Connections
         </Link>
       )}>
-        {incident ? 'Water readings available at the time of the observation.' : 'See the latest pond readings and how they changed since the previous check.'}
+        {incident ? 'Compare the pond readings available when the farmer observed the concern.' : 'Compare recent pond water measurements and decide what to check again.'}
       </PageHeading>
 
       <section className="surface record-panel pond-dashboard" aria-labelledby="pond-selection">
@@ -108,6 +110,8 @@ export function PondMonitoring() {
                     <div className="measurement-values">
                       <p><strong>{latest[key].toFixed(1)}</strong> <span>{unit}</span></p>
                       {delta !== undefined && <p className="measurement-change"><Direction size={14} aria-hidden="true" />{formatChange.format(delta)} {unit} change</p>}
+                      {previous && <p className="measurement-previous">Previous reading · {previous[key].toFixed(1)} {unit}</p>}
+                      <p className="measurement-interpretation">{describeReadingChange(latest[key], previous?.[key])}</p>
                     </div>
                     {previous && <ReadingTrend readings={chronological} metric={key} />}
                   </div>
@@ -116,6 +120,16 @@ export function PondMonitoring() {
             </div>
           </>
         ) : <EmptyState title="No readings at this time"><p>Choose a later observation to compare the available demo readings.</p></EmptyState>}
+
+        <Recommendations>
+          <p>{latest
+            ? previous
+              ? 'Use the changes above to decide which readings to repeat. Check when and how each sample was taken, and compare another reading taken in similar conditions.'
+              : 'Take another reading in similar conditions before drawing conclusions about change.'
+            : 'Record a new pond reading and note when and where it was taken. There are no saved demo measurements at this time.'}</p>
+          <p>No expert-approved limits are configured. These readings need context to assess pond health. If unusual shrimp behaviour or deaths continue, record the observation and ask an aquatic animal health specialist to review it.</p>
+          <Link className="text-link" to={path('/report', { pond: pond.id })}>{incident ? 'Open the incident report' : 'Record a pond concern'}</Link>
+        </Recommendations>
       </section>
 
       {history.length > 0 && (

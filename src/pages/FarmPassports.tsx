@@ -20,7 +20,7 @@ export function FarmPassports() {
         title="Farm Records"
         actions={<FarmPicker farmId={farmId} onChange={selectFarm} />}
       >
-        See which farms are connected and the activity records that explain why.
+        Explore stocking records, shared resources, and farm activities to understand why farms are connected.
       </PageHeading>
 
       <section className="surface farm-profile" aria-labelledby="passport-farm">
@@ -33,7 +33,7 @@ export function FarmPassports() {
             </div>
           </div>
           <div className="button-row">
-            <Link className="button button-secondary" to={path('/', { farm: farmId })}>View in Connected Farms</Link>
+            <Link className="button button-secondary" to={path('/', { farm: farmId })}>View in Farm Connections</Link>
             <Link className="button button-secondary" to={path('/ponds', {
               farm: farmId,
               incident: incident && incidentPond(incident).farmId === farmId ? incident.id : undefined,

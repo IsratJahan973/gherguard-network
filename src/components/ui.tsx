@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { ChevronDown, FlaskConical, Inbox } from 'lucide-react'
 import { useSearchParams } from 'react-router'
-import { defaultFarmId, farmIds, farms, formatRecordedAt, relationshipTypes } from '../demoData'
-import type { FarmId, RelationshipType, ReviewStatus } from '../demoData'
+import { defaultFarmId, farmIds, farms, formatRecordedAt, ponds, relationshipTypes } from '../demoData'
+import type { FarmId, PondId, RelationshipType, ReviewStatus } from '../demoData'
 
 const headingArt = {
   pond: '/pond-atlas.svg',
@@ -103,6 +103,29 @@ export function FarmPicker({ farmId, onChange, required }: {
         {farmIds.map((id) => <option key={id} value={id}>{farms[id].name}</option>)}
       </select>
     </label>
+  )
+}
+
+export function FarmPondPicker({ pondId, onChange, required }: {
+  pondId: PondId
+  onChange: (pondId: PondId) => void
+  required?: boolean
+}) {
+  const farmId = ponds.find(({ id }) => id === pondId)!.farmId
+
+  return (
+    <div className="form-row">
+      <FarmPicker farmId={farmId} required={required} onChange={(nextFarm) => onChange(ponds.find(({ farmId }) => farmId === nextFarm)!.id)} />
+      <label className="field">
+        <span>Pond</span>
+        <select value={pondId} required={required} onChange={(event) => {
+          const pond = ponds.find(({ id }) => id === event.target.value)
+          if (pond) onChange(pond.id)
+        }}>
+          {ponds.filter((pond) => pond.farmId === farmId).map((pond) => <option key={pond.id} value={pond.id}>{pond.name}</option>)}
+        </select>
+      </label>
+    </div>
   )
 }
 

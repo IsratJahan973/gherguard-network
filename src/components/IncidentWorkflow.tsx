@@ -31,7 +31,7 @@ export function IncidentWorkflow() {
     <section className="incident-header" aria-label="Current demonstration incident">
       <div className="incident-heading">
         <strong>Incident {incident.id}</strong>
-        <Link to="/" className="incident-overview">All connected farms</Link>
+        <Link to="/" className="incident-overview">All farm connections</Link>
         <p>{farms[pond.farmId].name} · {pond.name} · <RecordedAt value={incident.observedAt} /></p>
       </div>
       <nav className="incident-steps" aria-label="Incident workflow">

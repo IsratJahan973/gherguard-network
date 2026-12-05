@@ -288,7 +288,16 @@ export const reviewNextSteps = {
   'follow-up': 'Request a fresh observation and check the supporting records.',
 } as const satisfies Record<ReviewStatus, string>
 
-export type ReviewDecision = { status: ReviewStatus; note: string }
+export const reviewChecklist = {
+  observation: 'Read what the farmer observed',
+  screening: 'Checked what the sample screening shows',
+  water: 'Compared available pond readings',
+  records: 'Checked the farm connection and supporting record',
+} as const
+
+export type ReviewCheck = keyof typeof reviewChecklist
+export type ReviewDecision = { status: ReviewStatus; note: string; checked?: readonly ReviewCheck[] }
+export type ReviewHistoryEntry = ReviewDecision & { recordedAt: string }
 
 export const seededDecisions: Readonly<Record<string, ReviewDecision>> = {
   'REV-02': { status: 'reviewed', note: 'Simulated reviewer checked the linked records and recorded the routine observation.' },

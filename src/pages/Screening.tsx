@@ -1,14 +1,19 @@
+import { useState } from 'react'
 import { Check, ClipboardCheck, ImageOff, ScanLine, Shrimp } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
-import { Disclosure, PageHeading, StatusPill } from '../components/ui'
+import { Disclosure, FarmPondPicker, PageHeading, StatusPill } from '../components/ui'
+import { PhotoPreview, ScreeningAvailability, usePhotoPreview } from '../components/PhotoPreview'
+import { Recommendations } from '../components/Recommendations'
 import {
-  demoIncidents, getScreening, incidentResponse, screeningDisclaimer, screeningIds, screenings, screeningScenarioNote,
+  defaultIncident, demoIncidents, getScreening, incidentResponse, screeningDisclaimer, screeningIds, screenings, screeningScenarioNote,
 } from '../demoData'
 import { useIncidentRoute } from '../incidentState'
 
 export function HealthScreening() {
-  const { incident, path } = useIncidentRoute()
+  const { incident, guided, path } = useIncidentRoute()
   const [params, setParams] = useSearchParams()
+  const [pondId, setPondId] = useState(defaultIncident.pondId)
+  const photo = usePhotoPreview()
   const sampleId = incident?.sampleId ?? screeningIds.find((id) => id === params.get('sample'))
   const screening = sampleId && getScreening(sampleId)
   const linkedIncident = incident ?? demoIncidents.find((candidate) => candidate.sampleId === sampleId)
@@ -20,15 +25,24 @@ export function HealthScreening() {
   return (
     <>
       <PageHeading
-        title="Shrimp Photo Check"
+        title="AI Shrimp Health Check"
         art="shrimp"
         actions={incident && <Link className="button button-secondary" to="/screening">Browse sample scenarios</Link>}
       >
-        {incident ? 'See the demo result and what to do next.' : 'Choose a sample to see how the demo photo check works.'}
+        {incident ? 'Review the sample photo check for this observation and see what to do next.' : 'Preview a shrimp photo and explore how sample screening can guide a pond check or expert review.'}
       </PageHeading>
 
       {incident && params.get('submitted') === '1' && (
         <p className="notice" role="status">Report {incident.id} saved in this tab.</p>
+      )}
+
+      <ScreeningAvailability />
+      {(!incident || guided) && (
+        <Disclosure label="Preview a local shrimp photo" className="screening-photo" initiallyOpen={!screening}>
+          {!guided && <FarmPondPicker pondId={pondId} onChange={setPondId} />}
+          <PhotoPreview photo={photo} />
+          {!guided && <Link className="text-link" to={path('/report', { pond: pondId })}>Start a demo report for this pond</Link>}
+        </Disclosure>
       )}
 
       <div className={!incident && screening ? 'screening-workspace' : 'screening-workspace single-column'}>
@@ -67,7 +81,7 @@ export function HealthScreening() {
           <section className="surface record-panel screening-output" aria-labelledby="screening-output">
             <h2 id="screening-output">Demo screening result</h2>
             <div className="screening-result" aria-live="polite">
-              <p className="fine-print">{screeningScenarioNote}</p>
+              <p className="fine-print">{screeningScenarioNote} The result shown here is prerecorded.</p>
               {'rejectionReason' in screening ? (
                 <>
                   <div className="result-callout rejected">
@@ -75,9 +89,10 @@ export function HealthScreening() {
                     <div><h3>{screening.name}</h3><p>{screening.rejectionReason}</p></div>
                   </div>
                   <p className="fine-print">{screeningDisclaimer}</p>
-                  <Link className="button button-primary" to={path('/report', { reselect: 'scenario', sample: sampleId })}>
-                    Choose another demo scenario
-                  </Link>
+                  <Recommendations>
+                    <p>For an unclear observation photo, take another photo in good light and describe what you saw. To see a different result here, choose another demo scenario.</p>
+                    <Link className="button button-primary" to={path('/report', { reselect: 'scenario', sample: sampleId })}>Choose another demo scenario</Link>
+                  </Recommendations>
                 </>
               ) : (
                 <>
@@ -92,15 +107,17 @@ export function HealthScreening() {
                     </div>
                     <StatusPill tone={screening.confidence === 'Low' ? 'pending' : 'neutral'}>{screening.confidence} photo-check confidence</StatusPill>
                   </div>
-                  {screening.referralReason
-                    ? <p className="next-step review-suggestion"><strong>Expert review suggested</strong> {screening.referralReason}</p>
-                    : <p className="next-step"><strong>Next step</strong> Check the pond water readings and farm records.</p>}
+                  <Recommendations>
+                    {screening.referralReason
+                      ? <p><strong>Expert review suggested.</strong> {screening.referralReason}</p>
+                      : <p>Check the pond water readings and farm records. If the concern continues, record what you observed and seek expert advice.</p>}
+                  </Recommendations>
                   <p className="fine-print">{screeningDisclaimer}</p>
                   <div className="button-row">
                     {reviewLink && <Link className="button button-primary" to={reviewLink}>Open Expert Review</Link>}
                     <Link className={`button ${reviewLink ? 'button-secondary' : 'button-primary'}`} to={linkedIncident
                       ? path('/ponds', { incident: linkedIncident.id })
-                      : path('/report', { sample: sampleId })
+                      : path('/report', { sample: sampleId, pond: pondId })
                     }>
                       {linkedIncident ? 'Continue to Pond Water Check' : 'Use sample in a report'}
                     </Link>

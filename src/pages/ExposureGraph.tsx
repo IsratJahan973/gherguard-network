@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { ArrowRight, FilePlus2, Flag, Layers3, List, Network, Warehouse, Waves } from 'lucide-react'
+import { ArrowRight, Bell, ClipboardCheck, Droplets, FileBadge, FilePlus2, Flag, Layers3, List, Network, ScanLine, Warehouse, Waves } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { EvidenceRecord } from '../components/EvidenceRecord'
+import { guidedDemoStart } from '../components/GuidedDemo'
+import { Recommendations } from '../components/Recommendations'
 import { Disclosure, PageHeading, RecordedAt, RelationshipMark, StatusPill } from '../components/ui'
 import {
   assessRelationship, assessmentPresets, canReviewRelationship, defaultFarmId, defaultIncident,
@@ -10,6 +12,7 @@ import {
 } from '../demoData'
 import type { FarmId, Incident, Relationship, RelationshipType } from '../demoData'
 import { useIncidentRoute } from '../incidentState'
+import { connectionInvestigation } from '../recommendations'
 
 const canvas = { width: 720, height: 360 }
 
@@ -19,6 +22,15 @@ const filterLabels = {
   equipment: 'Equipment',
   operational: 'Farm activity',
 } as const satisfies Record<RelationshipType, string>
+
+const capabilities = [
+  { to: '/screening', label: 'AI Shrimp Health Check', detail: 'Preview photos and explore sample screening results.', icon: ScanLine },
+  { to: '/ponds', label: 'Pond Water Check', detail: 'Compare recorded water measurements.', icon: Droplets },
+  { to: '#network-heading', label: 'Farm Connections', detail: 'Trace possible exposure routes through farm records.', icon: Network },
+  { to: '/passports', label: 'Farm Records', detail: 'Check stocking records, shared equipment, and farm activity.', icon: FileBadge },
+  { to: '/alerts', label: 'Alerts', detail: 'See which cases need follow-up and why.', icon: Bell },
+  { to: '/verification', label: 'Expert Review', detail: 'Check the evidence and record a demo decision.', icon: ClipboardCheck },
+] as const
 
 // These positions belong to the schematic. Farm records carry no geographic coordinates.
 const positions: Record<FarmId, { x: number; y: number }> = {
@@ -86,6 +98,7 @@ function ConnectionSummary({ link, farmId, incident }: { link: Relationship; far
         </div>
         <p>{record.description}</p>
         <dl className="connection-facts">
+          <div><dt>Farms in this record</dt><dd>{link.farms.map((id) => farms[id].name).join(' and ')}</dd></div>
           <div><dt>Recorded direction</dt><dd>{relationshipDirection(link)}</dd></div>
           <div><dt>Evidence strength</dt><dd>{link.confidence}</dd></div>
           <div><dt>Connection event</dt><dd><RecordedAt value={link.eventAt} dateOnly /></dd></div>
@@ -94,12 +107,18 @@ function ConnectionSummary({ link, farmId, incident }: { link: Relationship; far
         <p className="recorded-safeguard"><strong>Recorded biosecurity safeguard</strong> {link.barrier}</p>
         {assessment && (
           <>
-            <p className="next-step"><strong>Suggested follow-up</strong> {assessment.action}</p>
+            <p className="next-step"><strong>Initial assessment recommendation</strong> {assessment.action}</p>
             <p className="muted small">{assessment.relevance} · {formatElapsed(assessment.elapsedHours)} since the connection event</p>
             <p className="fine-print">{priorityDisclaimer}</p>
           </>
         )}
       </section>
+
+      <Recommendations>
+        <p>{connectionInvestigation[link.type]}</p>
+        {!assessment && <p className="fine-print">A documented link can suggest where to investigate. Infection status and likelihood are unknown.</p>}
+        <Link className="text-link" to={path('/passports', { farm: farmId, evidence: link.evidenceId })}>Open evidence in farm records</Link>
+      </Recommendations>
 
       {assessment && response?.relationship.id === link.id && (
         <Link className="button button-primary" to={path('/alerts')}>View follow-up alert</Link>
@@ -112,9 +131,6 @@ function ConnectionSummary({ link, farmId, incident }: { link: Relationship; far
           <div><dt>Why the evidence is {link.confidence.toLowerCase()}</dt><dd>{link.confidenceReason}</dd></div>
           {assessment && <div><dt>Demo assessment time</dt><dd><RecordedAt value={assessment.assessmentAt} /></dd></div>}
         </dl>
-        <Link className="text-link" to={path('/passports', { farm: farmId, evidence: link.evidenceId })}>
-          Open evidence in farm records
-        </Link>
       </Disclosure>
     </div>
   )
@@ -159,21 +175,16 @@ export function ExposureGraph() {
     <>
       <div className={incident ? 'network-intro scoped' : 'network-intro'}>
         <div className="network-intro-copy">
-          <PageHeading title="Connected Farms" eyebrow="Waterway-Aware Exposure Graph (WAEG)">
-            Trace farm connections through waterways, shrimp batches, shared equipment, and activity records.
+          <PageHeading title={incident ? 'Farm Connections' : 'GherGuard Network'} eyebrow={incident ? 'Waterway-Aware Exposure Graph (WAEG)' : 'AI-Assisted Shrimp Farm Monitoring & Biosecurity Support'}>
+            {incident
+              ? 'Explore how shrimp farms are connected through shared waterways, shrimp batches, equipment, and farm activities. Identify possible exposure pathways and investigate supporting records.'
+              : 'GherGuard brings pond readings, sample photo screening, and farm records together so farmers and experts can investigate concerns and agree on follow-up.'}
           </PageHeading>
           {!incident && (
             <div className="button-row">
-              <Link className="button button-primary" to="/report"><FilePlus2 size={18} aria-hidden="true" /> Report a Pond Concern</Link>
-              <Link className="button button-secondary" to={path('/', { incident: defaultIncident.id })}>Explore sample incident <ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link className="button button-primary" to={guidedDemoStart}>Start Guided Demo <ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link className="button button-secondary" to="/report"><FilePlus2 size={18} aria-hidden="true" /> Report a Pond Concern</Link>
             </div>
-          )}
-          {!incident && (
-            <dl className="network-stats" aria-label="Demonstration network totals">
-              <div><dt>Demo farms</dt><dd><Warehouse size={18} aria-hidden="true" />{farmIds.length}</dd></div>
-              <div><dt>Recorded links</dt><dd><Network size={18} aria-hidden="true" />{relationships.length}</dd></div>
-              <div><dt>Connection types</dt><dd><Layers3 size={18} aria-hidden="true" />{relationshipTypeIds.length}</dd></div>
-            </dl>
           )}
         </div>
         {!incident && (
@@ -188,8 +199,9 @@ export function ExposureGraph() {
         <section className="network-view" aria-labelledby="network-heading">
           <div className="panel-heading">
             <div>
-              <h2 id="network-heading">Farm connections</h2>
+              <h2 id="network-heading" tabIndex={-1}>Farm Connections</h2>
               <p className="muted small">{farmIds.length} farms · <span aria-live="polite">{visibleRelationships.length} of {relationships.length} links shown</span></p>
+              {!incident && <Link className="text-link small" to={path('/', { incident: defaultIncident.id })}>Explore sample incident</Link>}
             </div>
             <div className="segmented" role="group" aria-label="Network view">
               <button type="button" aria-pressed={view === 'diagram'} onClick={() => setView('diagram')}><Network size={16} aria-hidden="true" />Diagram</button>
@@ -340,6 +352,24 @@ export function ExposureGraph() {
           )}
         </section>
       </div>
+
+      {!incident && (
+        <section className="surface record-panel home-capabilities" aria-labelledby="home-tools">
+          <h2 id="home-tools">Farm and expert workspaces</h2>
+          <p className="muted small">Farmers record concerns and check pond conditions. Experts use those records to assess follow-up.</p>
+          <ul>
+            {capabilities.map(({ to, label, detail, icon: Icon }) => (
+              <li key={to}>
+                <span className="icon-tile"><Icon size={20} aria-hidden="true" /></span>
+                <div>
+                  {to.startsWith('#') ? <a className="text-link" href={to}>{label}</a> : <Link className="text-link" to={to}>{label}</Link>}
+                  <p className="muted small">{detail}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   )
 }

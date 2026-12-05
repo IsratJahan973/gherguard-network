@@ -1,26 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, DragEvent, FormEvent } from 'react'
-import { ArrowRight, ClipboardPenLine, ImagePlus, ShieldCheck } from 'lucide-react'
+import type { FormEvent } from 'react'
+import { ArrowRight, ClipboardPenLine } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { Disclosure, FarmPicker, PageHeading } from '../components/ui'
+import { Disclosure, FarmPondPicker, PageHeading } from '../components/ui'
+import { IncidentObservation } from '../components/IncidentObservation'
+import { PhotoPreview, ScreeningAvailability, usePhotoPreview } from '../components/PhotoPreview'
 import {
-  defaultIncident, dhakaInputValue, getScreening, incidentPond, parseDhakaInput,
+  defaultIncident, dhakaInputValue, getScreening, parseDhakaInput,
   ponds, screeningIds, screenings, screeningScenarioNote,
 } from '../demoData'
-import type { FarmId } from '../demoData'
 import { useIncidentRoute, useIncidents } from '../incidentState'
 
-type LocalImage = { name: string; url: string }
-
 export function Report() {
-  const { incident, path } = useIncidentRoute()
+  const { incident, guided, path } = useIncidentRoute()
   const [params] = useSearchParams()
-  const [localImage, setLocalImage] = useState<LocalImage>()
-  const [imageError, setImageError] = useState('')
+  const photo = usePhotoPreview()
   const [formError, setFormError] = useState<'description' | 'time'>()
   const startingIncident = incident ?? defaultIncident
-  const [farmId, setFarmId] = useState(() => incidentPond(startingIncident).farmId)
-  const [pondId, setPondId] = useState(startingIncident.pondId)
+  const [pondId, setPondId] = useState(() => incident?.pondId ?? ponds.find(({ id }) => id === params.get('pond'))?.id ?? startingIncident.pondId)
   const [observedAt, setObservedAt] = useState(() => dhakaInputValue(startingIncident.observedAt))
   const [description, setDescription] = useState(startingIncident.description)
   const [sampleId, setSampleId] = useState(() =>
@@ -43,47 +40,6 @@ export function Report() {
     return () => cancelAnimationFrame(frame)
   }, [reselect, reselecting])
 
-  useEffect(() => {
-    if (!localImage) return
-    return () => URL.revokeObjectURL(localImage.url)
-  }, [localImage])
-
-  function selectFarm(nextFarm: FarmId) {
-    const pond = ponds.find((candidate) => candidate.farmId === nextFarm)
-    if (!pond) return
-    setFarmId(nextFarm)
-    setPondId(pond.id)
-  }
-
-  function previewFile(file?: File) {
-    setImageError('')
-    if (!file) return
-
-    if (!file.type.startsWith('image/')) {
-      if (fileInput.current) fileInput.current.value = ''
-      setLocalImage(undefined)
-      setImageError('Choose a photo file or use the sample image.')
-      return
-    }
-    setLocalImage({ name: file.name, url: URL.createObjectURL(file) })
-  }
-
-  function selectFile(event: ChangeEvent<HTMLInputElement>) {
-    previewFile(event.target.files?.[0])
-  }
-
-  function dropFile(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault()
-    if (fileInput.current) fileInput.current.value = ''
-    previewFile(event.dataTransfer.files[0])
-  }
-
-  function useBundledImage() {
-    if (fileInput.current) fileInput.current.value = ''
-    setLocalImage(undefined)
-    setImageError('')
-  }
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError(undefined)
@@ -92,7 +48,7 @@ export function Report() {
       descriptionInput.current?.focus()
       return
     }
-    if (imageError) {
+    if (photo.preview.status === 'error' || photo.preview.status === 'checking') {
       fileInput.current?.focus()
       return
     }
@@ -106,15 +62,28 @@ export function Report() {
 
     const id = saveReport({
       pondId, observedAt: timestamp, description: description.trim(),
-      sampleId, photoName: localImage?.name,
+      sampleId, photoName: photo.preview.status === 'ready' ? photo.preview.name : incident?.photoName,
     }, incident)
     navigate(path('/screening', { incident: id, submitted: '1' }))
+  }
+
+  if (guided && incident) {
+    return (
+      <>
+        <PageHeading title="Report a Pond Concern" art="pond">A bundled farm report starts this guided demonstration.</PageHeading>
+        <section className="surface record-panel" aria-labelledby="guided-report-heading">
+          <h2 id="guided-report-heading">Sample report {incident.id}</h2>
+          <IncidentObservation incident={incident} />
+          <Link className="text-link" to="/report">Practice with a separate demo report</Link>
+        </section>
+      </>
+    )
   }
 
   return (
     <>
       <PageHeading title="Report a Pond Concern" art="pond">
-        Record what you noticed in the pond or shrimp.
+        Report unusual shrimp appearance, behaviour, deaths, or pond conditions. Add a local photo preview and choose a sample scenario to try the reporting workflow.
       </PageHeading>
 
       {reselecting && (
@@ -130,23 +99,10 @@ export function Report() {
               <span className="icon-tile"><ClipboardPenLine size={22} aria-hidden="true" /></span>
               <div>
                 <h2 id="report-details">Where and when</h2>
-                <p className="muted small field-intro">Farm, pond, time, and description are required.</p>
+                <p className="muted small field-intro">Farm, pond, time, and description are required. Use demo information for reports saved in this tab.</p>
               </div>
             </div>
-            <div className="form-row">
-              <FarmPicker farmId={farmId} onChange={selectFarm} required />
-              <label className="field">
-                <span>Pond</span>
-                <select value={pondId} required onChange={(event) => {
-                  const pond = ponds.find(({ id }) => id === event.target.value)
-                  if (pond) setPondId(pond.id)
-                }}>
-                  {ponds.filter((pond) => pond.farmId === farmId).map((pond) => (
-                    <option key={pond.id} value={pond.id}>{pond.name}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            <FarmPondPicker pondId={pondId} onChange={setPondId} required />
             <label className="field">
               <span>When did you notice it? (Dhaka time)</span>
               <input
@@ -186,37 +142,9 @@ export function Report() {
               <h2 id="report-image">Observation photo</h2>
               <span className="quiet-tag">Optional</span>
             </div>
-            <label className="upload-control" onDragOver={(event) => event.preventDefault()} onDrop={dropFile}>
-              <span className="icon-tile"><ImagePlus size={22} aria-hidden="true" /></span>
-              <span>
-                <strong id="upload-label">{localImage ? 'Replace photo' : 'Choose a photo'}</strong>
-                <span className="drop-hint">Or drop a photo here to preview it</span>
-              </span>
-              <input
-                className="sr-only"
-                type="file"
-                accept="image/*"
-                ref={fileInput}
-                onChange={selectFile}
-                aria-labelledby="upload-label"
-                aria-invalid={Boolean(imageError) || undefined}
-                aria-describedby={imageError ? 'image-help image-error' : 'image-help'}
-              />
-            </label>
-            <figure className={localImage ? 'sample-image local-image' : 'sample-image'}>
-              <img
-                className={!localImage && rejection ? 'sample-blur' : undefined}
-                src={localImage?.url ?? '/demo-shrimp.svg'}
-                alt={localImage ? 'Locally selected observation preview' : 'Synthetic shrimp sample illustration'}
-                onError={() => {
-                  if (localImage) setImageError('This photo could not be opened. Choose another photo or use the sample image.')
-                }}
-              />
-              <figcaption>{localImage ? `Preview · ${localImage.name}` : 'Bundled sample image'}</figcaption>
-            </figure>
-            {imageError && <p className="form-error" id="image-error" role="alert">{imageError}</p>}
-            {(localImage || imageError) && <button className="button button-secondary" type="button" onClick={useBundledImage}>Use sample image</button>}
-            <p className="photo-note" id="image-help"><ShieldCheck size={16} aria-hidden="true" /> Photos are for local preview only. The demo report saves just the filename.</p>
+            <PhotoPreview photo={photo} inputRef={fileInput} sample={{ blurred: rejection }} />
+            {incident?.photoName && photo.preview.status !== 'ready' && <p className="fine-print">Earlier preview filename · {incident.photoName}</p>}
+            <ScreeningAvailability />
           </section>
         </div>
 

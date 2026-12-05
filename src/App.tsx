@@ -5,6 +5,7 @@ import {
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import { DemoLabel, PageHeading } from './components/ui'
 import { IncidentWorkflow } from './components/IncidentWorkflow'
+import { GuidedDemo } from './components/GuidedDemo'
 import { incidentResponse } from './demoData'
 import { IncidentProvider, useIncidentRoute, useIncidents } from './incidentState'
 import { ExposureGraph } from './pages/ExposureGraph'
@@ -19,24 +20,24 @@ const navigation = [
   {
     name: 'Farm workspace',
     links: [
-      { to: '/', label: 'Connected Farms', icon: Network },
+      { to: '/', label: 'Farm Connections', icon: Network },
       { to: '/report', label: 'Report a Pond Concern', icon: FilePlus2 },
+      { to: '/screening', label: 'AI Shrimp Health Check', icon: ScanLine },
       { to: '/ponds', label: 'Pond Water Check', icon: Droplets },
       { to: '/passports', label: 'Farm Records', icon: FileBadge },
-      { to: '/alerts', label: 'Alerts', icon: Bell },
     ],
   },
   {
     name: 'Expert workspace',
     links: [
-      { to: '/screening', label: 'Shrimp Photo Check', icon: ScanLine },
+      { to: '/alerts', label: 'Alerts', icon: Bell },
       { to: '/verification', label: 'Expert Review', icon: ClipboardCheck },
     ],
   },
 ]
 
 function AppShell() {
-  const { incident, path } = useIncidentRoute()
+  const { incident, guided, path, reviewKey } = useIncidentRoute()
   const { incidents, decisionFor } = useIncidents()
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
@@ -44,9 +45,9 @@ function AppShell() {
   const main = useRef<HTMLElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
   const activeLink = navigation.flatMap(({ links }) => links).find(({ to }) => to === pathname)
-  const pending = incidents.filter((item) => {
+  const pending = (guided && incident ? [incident] : incidents).filter((item) => {
     const response = incidentResponse(item)
-    return response && decisionFor(response.reviewId).status === 'pending'
+    return response && decisionFor(reviewKey(response.reviewId)).status === 'pending'
   }).length
 
   useEffect(() => {
@@ -129,7 +130,7 @@ function AppShell() {
         </header>
 
         <main className="main-content" data-page={pathname.slice(1) || 'network'} id="main-content" tabIndex={-1} ref={main}>
-          <IncidentWorkflow />
+          {guided ? <GuidedDemo /> : <IncidentWorkflow />}
           <Routes>
             <Route path="/" element={<ExposureGraph />} />
             <Route path="/report" element={<Report key={incident?.id ?? 'new'} />} />
@@ -141,7 +142,7 @@ function AppShell() {
             <Route path="*" element={
               <>
                 <PageHeading title="Page not found" />
-                <Link className="button button-primary" to="/">Open Connected Farms</Link>
+                <Link className="button button-primary" to="/">Open Farm Connections</Link>
               </>
             } />
           </Routes>
