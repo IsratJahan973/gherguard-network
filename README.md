@@ -161,7 +161,7 @@ Explore the complete sample incident investigation using `INC-01`.
 
 **Competition:** Aethermind 2026 – Round 1
 
-**Institution:** [Add Institution Name]
+**Institution:** East West University
 
 ---
 
